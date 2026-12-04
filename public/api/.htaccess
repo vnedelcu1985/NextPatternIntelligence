@@ -1,0 +1,4 @@
+# Keep server-only files private.
+<FilesMatch "^(config|config\.example|create_user|lib)\.php$">
+  Require all denied
+</FilesMatch>

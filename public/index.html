@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next Pattern Intelligence · Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/postit.css">
+<style>
+/* VOICE: plain-spoken advisor, the same voice as nextpatternintel.com.
+   IDEA: the engine's stacked glass layers: S, T, O and F as isometric tiles joined by live connectors; energy flows up the rails and breaks where layers misalign.
+   PICTURE: the layer stack, large, with the organisational load card at its base.
+   COLOUR and TYPE: the website's palette (off-white, charcoal, navy, teal, coral, sand); health runs coral to gold to teal. Inter Tight.
+   LAYOUT: header, view (tools, assessment, results, studio), footer; light theme only. */
+:root{color-scheme:light;--bg:#FBFBFA;--sand:#ECE8E1;--paper:#F9F7F0;--tile:#FFFFFF;--ink:#262626;--body:#454545;--soft:#5B6270;--line:#E3E6EA;
+--navy:#1B2A44;--teal:#1F6F78;--tdeep:#17565E;--tlight:#7FC3C8;--tpale:#E1EFF0;--coral:#E98973;--clight:#F2A884;--rust:#9E5139;--gold:#E9C97F;--gdeep:#8A6A2F;--blue:#658EA9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--body);font:16px/1.6 'Inter Tight',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{color:var(--ink);letter-spacing:-.02em;line-height:1.1;text-wrap:balance;margin:0 0 10px;font-weight:700}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1320px;margin:0 auto}
+button,input,select{font:inherit}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:9999px;border:1.5px solid var(--body);background:transparent;color:var(--body);font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
+.btn:hover{background:var(--body);color:#fff}
+.btn.solid{background:var(--navy);border-color:var(--navy);color:#fff}.btn.solid:hover{background:var(--teal);border-color:var(--teal)}
+.btn.quiet{border-color:var(--line);color:var(--soft)}.btn.quiet:hover{background:var(--sand);color:var(--ink)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;background:transparent;color:var(--soft)}
+.small{font-size:13px;color:var(--soft)}
+[hidden]{display:none!important}
+.fig{position:relative}.fig>svg{display:block;width:100%;height:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.demo{background:var(--sand);color:var(--body);font-size:13px;text-align:center;padding:6px 16px}
+body.bare .demo,body.bare .site,body.bare>footer{display:none}
+.stabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 18px}.stabs button{min-height:46px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;font-size:15px;color:var(--soft);cursor:pointer}.stabs button[aria-selected=true]{color:var(--ink);border-color:var(--coral)}
+.site{position:sticky;top:0;z-index:10;background:rgba(251,251,250,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.site .wrap{display:flex;align-items:center;gap:10px 28px;padding:14px 5vw;flex-wrap:wrap;max-width:none}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--body);font-weight:700;font-size:17px;line-height:1.1}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--soft)}
+.nav{display:flex;gap:4px 24px;margin-left:auto;flex-wrap:wrap;align-items:center}
+.nav a{color:var(--soft);text-decoration:none;font-weight:600;font-size:15px;padding:8px 0;border-bottom:2px solid transparent}
+.nav a[aria-current]{color:var(--ink);border-color:var(--coral)}
+</style>
+<div class="demo">Preview build: the assessment uses draft questions and scoring. Post-it Intel is live.</div>
+<header class="site"><div class="wrap">
+  <a class="brand" href="#home" aria-label="Next Pattern Intelligence home">
+    <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#FBFBFA" stroke="#E3E6EA" stroke-width="2"/><path fill="#454545" d="M10.5 45V19h4.9l8.7 14.5V19h4.6v26h-4.8L15.1 30.3V45h-4.6z"/><path fill="#E98973" d="M31.4 45V19h8.7c4.8 0 7.9 3 7.9 7.6c0 4.5-3.1 7.6-7.9 7.6h-4V45h-4.7zm4.7-15h3.7c2.2 0 3.6-1.3 3.6-3.4c0-2.1-1.4-3.4-3.6-3.4h-3.7V30z"/><path fill="#658EA9" d="M50 45V19h4.8v26H50z"/></svg>
+    <span>Next Pattern Intelligence<small>by Next Pattern Intel</small></span></a>
+  <nav class="nav" aria-label="Main">
+    <a href="#home" data-v="home">Tools</a><a href="#assess" data-v="assess">Assessment</a><a href="#results" data-v="results">Results</a><a href="#canvas" data-v="canvas">Canvas</a><a href="#postit" data-v="postit">Post-it Intel</a><a href="#studio" data-v="studio">Studio</a>
+  </nav>
+</div></header>
+
+<main>
+<style>
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.hero h1{font-size:clamp(38px,5.2vw,60px);font-weight:700;letter-spacing:-.03em}
+.hero h1 span{color:var(--coral)}
+.hero .lead{font-size:19px;max-width:50ch;margin:0 0 26px}
+.hero .fig{max-width:560px;justify-self:center;width:100%}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px;margin-top:22px}
+.card{background:var(--tile);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 14px 30px -26px rgba(27,42,68,.45)}
+.card h3{font-size:21px;margin:0}.card p{margin:0;font-size:15px;flex:1}
+.tag{align-self:flex-start;font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--tpale);color:var(--tdeep)}
+.tag.p{background:#FBE6DF;color:var(--rust)}.tag.l{background:#F6EEDA;color:var(--gdeep)}
+.lyr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:18px}
+.lyr div{background:var(--tile);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.lyr b{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:17px;margin-bottom:4px}
+.lyr i{font-style:normal;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--navy);color:#fff;font-size:13px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-home" class="view">
+  <div class="band hero"><div class="wrap">
+    <div>
+      <h1>See where your organisation <span>pulls apart.</span></h1>
+      <p class="lead">Free tools built on the Next Pattern Intel model. Score each layer of your organisation, and see where strategy, deployment, delivery and foundations stop carrying each other.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn solid" href="#assess">Start the assessment</a><a class="btn" href="#tools">Browse the tools</a></div>
+      <p class="small" style="margin-top:14px">The stack shows a sample organisation.</p>
+    </div>
+    <div class="fig" id="heroFig"></div>
+  </div></div>
+  <div class="band" id="tools" style="background:var(--paper);border-block:1px solid var(--line)"><div class="wrap">
+    <h2 style="font-size:34px">The toolkit</h2>
+    <p style="margin:0">Each tool stands on its own. Use one, or use them together.</p>
+    <div class="cards">
+      <div class="card"><span class="tag">Demo ready</span><h3>S/T/O/F Assessment</h3><p>Health, performance and misalignment across Strategic, Tactical, Operational and Foundations layers.</p><a class="btn solid" href="#assess">Open</a></div>
+      <div class="card"><span class="tag">Demo ready</span><h3>Next Pattern Canvas</h3><p>A shared strategy wall. Put what's true on stickies, move them between layers, and see where friction gathers.</p><a class="btn solid" href="#canvas">Open</a></div>
+      <div class="card"><span class="tag">Live</span><h3>Post-it Intel</h3><p>A live wall for sessions. One question per canvas: people scan the QR code, post notes from their phone, and the wall fills live. AI themes and synthesis for hosts.</p><a class="btn solid" href="#postit">Open</a></div>
+      <div class="card"><span class="tag l">Later</span><h3>Leader and Organisational Readiness</h3><p>The leader's pyramid against the organisation's, placed on the five-level maturity scale.</p><button class="btn quiet" disabled>Coming later</button></div>
+    </div>
+  </div></div>
+  <div class="band"><div class="wrap">
+    <h2 style="font-size:30px">Four layers, read from the foundation up</h2>
+    <div class="lyr">
+      <div><b><i>F</i>Foundations</b>Structures, governance, systems, data and technology it all rests on.</div>
+      <div><b><i>O</i>Operational</b>Day-to-day processes that deliver reliably, efficiently and to standard.</div>
+      <div><b><i>T</i>Tactical</b>Putting people, budget and initiatives where they matter most.</div>
+      <div><b><i>S</i>Strategic</b>Priorities, goals and resources pointed one way and tied to the strategy.</div>
+    </div>
+  </div></div>
+</section>
+
+<style>
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 22px}
+.steps span{flex:1 1 150px;padding:10px 14px;border-radius:12px;background:var(--tile);border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--soft)}
+.steps span.on{color:var(--ink);border-color:var(--tlight);box-shadow:inset 0 -3px 0 var(--teal)}
+.panel{background:var(--tile);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px;box-shadow:0 14px 30px -28px rgba(27,42,68,.5)}
+.panel h3{font-size:21px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.fld{display:grid;gap:6px}.fld label{font-weight:600;font-size:14px;color:var(--ink)}
+.fld input,.fld select{min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+details.layer{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--bg)}
+details.layer summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:center;gap:14px;min-height:58px}
+details.layer summary::-webkit-details-marker{display:none}
+.lk{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--navy);flex:none}
+summary b{font-size:17px;display:block;color:var(--ink)}summary small{color:var(--soft);font-size:13px}
+summary .sc{margin-left:auto;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.q{padding:14px 18px;border-top:1px solid var(--line);display:grid;gap:6px}
+.q p{margin:0;font-size:15px;color:var(--ink)}
+.qrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.qrow input[type=range]{flex:1 1 220px;accent-color:var(--teal);height:32px}
+.val{min-width:96px;font-weight:600;font-size:14px}
+.na{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft);cursor:pointer;min-height:44px}
+.na input{width:18px;height:18px;accent-color:var(--coral)}
+.q.off input[type=range]{opacity:.35}
+.actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+@media(max-width:700px){.grid3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-assess" class="view" hidden>
+  <div class="band"><div class="wrap" style="max-width:920px">
+    <h1 style="font-size:clamp(32px,4vw,46px)">S/T/O/F Assessment</h1>
+    <p style="max-width:62ch;margin:0">Score today's reality, not the plan. About eight minutes. Rate each statement from 1 (breaking) to 5 (flowing), or mark it not applicable.</p>
+    <div class="steps" aria-hidden="true"><span class="on">1. Your organisation</span><span class="on">2. The four layers</span><span class="on">3. Readiness: the three C's</span><span>4. Lock baseline</span></div>
+    <div class="panel"><h3>Your organisation</h3>
+      <div class="grid3">
+        <div class="fld"><label for="oName">Organisation or team</label><input id="oName" placeholder="e.g. Client services division"></div>
+        <div class="fld"><label for="oSector">Sector</label><select id="oSector"><option>Public sector</option><option>Non-profit</option><option>Financial services</option><option>Technology</option><option>Professional services</option><option>Other</option></select></div>
+        <div class="fld"><label for="oSize">People</label><select id="oSize"><option>Under 50</option><option>50 to 250</option><option>250 to 1,000</option><option>Over 1,000</option></select></div>
+      </div>
+    </div>
+    <div class="panel"><h3>The four layers</h3><p class="small" style="margin-top:-4px">Draft questions, to be finalised with the Next Pattern Intel team.</p><div id="layerForm"></div></div>
+    <div class="panel"><h3>Readiness: the three C's</h3><p class="small" style="margin-top:-4px">How much room does the organisation have to carry its work?</p><div id="cForm"></div></div>
+    <div class="actions"><button class="btn quiet" id="example" type="button">Fill with an example</button><button class="btn solid" id="lock" type="button">Lock baseline and see results</button></div>
+  </div></div>
+</section>
+
+<style>
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;align-items:end;margin-bottom:20px}
+.rhead h1{font-size:clamp(30px,3.8vw,44px);max-width:22ch;letter-spacing:-.03em}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.rgrid .panel{margin:0}
+.lc{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:var(--bg)}
+.lc summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 16px}
+.lc summary::-webkit-details-marker{display:none}
+.lc .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px}
+.lc b{color:var(--ink);font-size:16px;display:block}.lc small{font-size:12.5px;font-weight:600}
+.lc .num{font-size:26px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.lc .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.lc .bar div{height:100%;border-radius:4px}
+.lc p{margin:0;padding:0 16px 14px;font-size:14.5px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:13px;color:var(--soft);font-weight:600}.kpi span{font-size:34px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.kpi .bar div{height:100%}
+.mis{display:grid;gap:10px;margin:8px 0 0;padding:0;list-style:none}
+.mis li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:6px;grid-row:span 2}
+.mis b{font-size:15px;color:var(--ink)}.mis span{font-size:14px}
+.cbar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.4em;gap:10px;align-items:center;margin:10px 0}
+.cbar .t{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.cbar .t div{height:100%;border-radius:5px}
+.cbar b{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.empty{text-align:center;padding:60px 16px}
+@media(max-width:940px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-results" class="view" hidden><div class="band"><div class="wrap" id="resWrap"></div></div></section>
+
+
+<style>
+.ctools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--tile);border:1px solid var(--line);border-radius:16px;padding:12px;margin:18px 0 14px}
+.ctools input,.ctools select{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+.ctools input{flex:1 1 240px}
+.sw{display:flex;gap:6px}.sw button{min-height:44px;padding:0 12px;border-radius:10px;border:2px solid transparent;cursor:pointer;font-size:13px;font-weight:600;color:#2b2a28}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.Fr{background:#F8D3C6}.St{background:#CFE8EA}.Qu{background:#F6E6B4}.Id{background:#D9E3EE}
+.sheet{overflow-x:auto;padding-bottom:10px}
+.cboard{min-width:1040px;display:grid;gap:2px;background:var(--body);border:2px solid var(--body);border-radius:6px;overflow:hidden;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:minmax(290px,auto) minmax(290px,auto) minmax(210px,auto);
+grid-template-areas:"sig sig str str id id ops ops val val" "sig sig tac tac id id ppl ppl val val" "park park park park park move move move move move"}
+.fld2{background:var(--tile);padding:10px 10px 8px;display:flex;flex-direction:column;gap:2px}
+.fld2.id{background:#F3F8F8}.fld2 h4{margin:0;font-size:15px;color:var(--ink);display:flex;justify-content:space-between;gap:6px}
+.fld2 h4 small{font-weight:500;color:var(--soft);font-size:12px}.fld2 .pq{margin:0;font-size:12.5px;line-height:1.35;color:var(--soft)}
+.surf{position:relative;flex:1;min-height:140px;margin-top:6px;border-radius:6px;transition:background .15s}
+.surf.over{background:var(--tpale);outline:2px dashed var(--teal)}
+.stk{position:absolute;width:112px;min-height:64px;padding:7px 8px 18px;font-size:13px;line-height:1.28;color:#2b2a28;border-radius:2px;box-shadow:0 8px 14px -9px rgba(0,0,0,.45);cursor:grab;touch-action:none;user-select:none;overflow-wrap:anywhere}
+.stk.drag{position:fixed;z-index:50;cursor:grabbing;rotate:-2deg;box-shadow:0 22px 30px -12px rgba(0,0,0,.5);pointer-events:none}
+.stk button{position:absolute;right:1px;bottom:0;border:0;background:none;color:rgba(0,0,0,.5);font-size:15px;width:26px;height:22px;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--soft);margin-top:10px}.legend i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+.cro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.cbars{display:grid;gap:8px}.cb{display:grid;grid-template-columns:8em minmax(0,1fr) 1.6em;gap:10px;align-items:center;font-size:14px}
+.cb .t{height:12px;border-radius:6px;background:var(--line);display:flex;overflow:hidden}.cb b{text-align:right;color:var(--ink)}
+@media(max-width:900px){.cro{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-canvas" class="view" hidden>
+  <div class="band"><div class="wrap">
+    <div class="rhead" style="margin-bottom:0"><div><h1 style="font-size:clamp(30px,3.8vw,44px)">Next Pattern Canvas</h1><p style="margin:0;max-width:62ch">Put what's true on stickies, then drag them until the picture makes sense. Drop a sticky into another field when the conversation shows where it really belongs.</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn quiet" id="cEx" type="button">Load example</button><button class="btn quiet" id="cClr" type="button">Clear</button></div></div>
+    <form class="ctools" id="cForm2"><input id="cTxt" maxlength="110" placeholder="Write one thought per sticky" aria-label="Sticky text">
+      <div class="sw" role="group" aria-label="Sticky type"><button type="button" class="Fr" data-c="Fr" aria-pressed="true">Friction</button><button type="button" class="St" data-c="St" aria-pressed="false">Strength</button><button type="button" class="Qu" data-c="Qu" aria-pressed="false">Question</button><button type="button" class="Id" data-c="Id" aria-pressed="false">Idea</button></div>
+      <select id="cFld" aria-label="Field"></select><button class="btn solid">Add sticky</button></form>
+    <div class="sheet"><div class="cboard" id="board"></div></div>
+    <div class="legend"><span><i class="Fr"></i>Friction: what slows you down</span><span><i class="St"></i>Strength: what's working</span><span><i class="Qu"></i>Question: what nobody can answer yet</span><span><i class="Id"></i>Idea: a possible move</span></div>
+    <div class="cro"><div class="panel" style="margin:0"><h3 id="cHead">Your pattern builds as the wall fills.</h3><p class="small" id="cSub"></p><div class="cbars" id="cBars"></div></div>
+    <div class="panel" style="margin:0" id="cStart"></div></div>
+  </div></div>
+</section>
+
+
+<section id="v-postit" class="view" hidden>
+  <div class="band hero"><div class="wrap">
+    <div>
+      <h1>Post-it <span>Intel</span></h1>
+      <p class="lead">A live sticky-note wall for sessions. One question per wall. People scan the QR code, post their thoughts from their phone, and the wall fills up on the big screen as they go.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn solid" href="#studio">Create a wall in the Studio</a></div>
+      <p class="small" style="margin-top:14px">Taking part in a session? Scan the QR code shown in the room.</p>
+    </div>
+    <div class="pi-demo" aria-hidden="true"><div class="note c1">What slows your team down most?</div><div class="note c3">Too many handoffs</div><div class="note c2">Decisions wait on the top</div><div class="note c4">Old systems that do not talk to each other</div><div class="note c5">No time to plan ahead</div></div>
+  </div></div>
+  <div class="band" style="background:var(--paper);border-block:1px solid var(--line)"><div class="wrap">
+    <h2 style="font-size:30px">How it works</h2>
+    <div class="lyr">
+      <div><b><i>1</i>Ask one question</b>A host creates a wall with one question and shows its QR code in the room.</div>
+      <div><b><i>2</i>Everyone posts</b>People scan the code and post notes from their phone, with their name or anonymously. Swiping shows the live wall.</div>
+      <div><b><i>3</i>The wall fills</b>Notes land on the big screen as they arrive. Names show on private walls only; public walls never show names.</div>
+      <div><b><i>4</i>See the pattern</b>Hosts can group the notes into themes with AI and write a synthesis of what the room said.</div>
+    </div>
+  </div></div>
+</section>
+<style>
+.pi-demo{position:relative;min-height:340px}
+.pi-demo .note{position:absolute;width:190px}
+.pi-demo .note:nth-child(1){left:6%;top:4%;rotate:-4deg}.pi-demo .note:nth-child(2){left:44%;top:0;rotate:3deg}.pi-demo .note:nth-child(3){left:20%;top:42%;rotate:2deg}.pi-demo .note:nth-child(4){left:58%;top:38%;rotate:-3deg}.pi-demo .note:nth-child(5){left:36%;top:68%;rotate:-1deg}
+@media(max-width:820px){.pi-demo{min-height:300px}.pi-demo .note{width:150px;font-size:15px}}
+</style>
+<section id="v-pi" class="view" hidden><div id="piApp"></div></section>
+
+<style>
+.login{max-width:440px;margin:40px auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
+.ai{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px;font-size:15px;color:var(--ink)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+.flow{stroke-dasharray:3 13;animation:fl 1.6s linear infinite}
+.flow.slow{animation-duration:3.4s;stroke-dasharray:2 18}
+@keyframes fl{to{stroke-dashoffset:-32}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section id="v-studio" class="view" hidden><div class="band"><div class="wrap" id="studioWrap"></div></div></section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="assets/qrcode.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/postit.js"></script>
+<footer class="band small" style="border-top:1px solid var(--line);padding-block:22px"><div class="wrap">A Next Pattern Intel toolkit · <a href="https://nextpatternintel.com" style="color:var(--navy)">nextpatternintel.com</a></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LAYERS=[
+ {k:'S',n:'Strategic',full:'Strategic Alignment',q:['Our priorities are few, clear and understood the same way across leadership.','Budget and resources are allocated to match our stated priorities.','Leaders share accountability for long-term direction.','We change direction promptly when real-world evidence changes.'],
+  read:['Priorities compete and are not backed by resources, so every layer below fills the gap its own way.','Direction exists, but it is not consistently funded or shared across leadership.','Priorities are clear, shared and funded.']},
+ {k:'T',n:'Tactical',full:'Tactical Deployment',q:['Strategy is turned into concrete plans and initiatives quickly.','People and budget are placed where they matter most.','Decisions across teams happen without waiting on silos or extra approvals.','Goals are tracked in a way that drives real accountability.'],
+  read:['Strategy stalls in translation: approvals, silos and spread-thin budgets slow every initiative.','Plans get made, but people and budget do not always follow the priorities.','Strategy is turned into plans quickly, with people and budget where they matter.']},
+ {k:'O',n:'Operational',full:'Operational Delivery',q:['Day-to-day processes deliver reliably and to standard.','Teams spend their time on value work, not workarounds and rework.','Front-line teams have enough capacity without burning out.','Teams are clear on their daily mandates and who decides what.'],
+  read:['Delivery runs on workarounds and rework, and front-line capacity is stretched.','Work gets done, but with friction: handoffs, rework and unclear mandates.','Processes deliver reliably, with time spent on value work.']},
+ {k:'F',n:'Foundations',full:'Foundations',q:['Structures and governance make decision rights clear.','Systems and technology support the work instead of slowing it.','Data is reliable and available to the people who need it.','Policies and compliance requirements are workable, not blocking.'],
+  read:['Systems, data and governance are slowing the work, so every layer above carries extra load.','Foundations hold, but gaps in systems or data create daily friction.','Structures, systems and data support the work.']}];
+const CS=[{c:'capacity',n:'Capacity',h:'How much can we take on?',items:['People and time','Budget and infrastructure']},
+ {c:'capability',n:'Capability',h:'What are we able to do?',items:['Skills and knowledge','Processes and tools']},
+ {c:'competency',n:'Competency',h:'How well do we do it?',items:['Quality of delivery','Consistency over time']}];
+const WORDS=['','Breaking','Strained','Holding','Solid','Flowing'];
+const EXAMPLE={S:[4,4,3,4],T:[3,3,2,3],O:[2,3,2,3],F:[2,2,1,3],capacity:[2,3],capability:[3,2],competency:[3,3]};
+const NAME=Object.fromEntries(LAYERS.map(x=>[x.k,x.n]));
+let result=null,authed=false,selRow=0;
+
+const BAND=s=>s<4?{w:'High friction',top:['#F8CFC2','#E98973'],l:'#D7735E',r:'#C2604C',t:'#4A2014',c:'#E98973',tx:'#9E5139'}:
+ s<6?{w:'Strained',top:['#F7E8C4','#E9C97F'],l:'#D3B067',r:'#BC9A53',t:'#3F3110',c:'#E9C97F',tx:'#8A6A2F'}:
+ s<8?{w:'Holding',top:['#D6EDEF','#7FC3C8'],l:'#64ADB3',r:'#4E979D',t:'#103538',c:'#7FC3C8',tx:'#17565E'}:
+ {w:'Flowing',top:['#6FA9AF','#1F6F78'],l:'#17565E',r:'#124A51',t:'#FFFFFF',c:'#1F6F78',tx:'#17565E'};
+const level=g=>Math.abs(g)>=2?'mis':Math.abs(g)>=1?'strain':'ok';
+const LCOL={mis:'#E98973',strain:'#E9C97F',ok:'#1F6F78'};
+
+function qHTML(id,text){return `<div class="q" id="w-${id}"><p>${text}</p><div class="qrow"><input type="range" min="1" max="5" step="1" value="3" id="${id}" aria-label="${esc(text)}"><span class="val" id="v-${id}">3 · Holding</span><label class="na"><input type="checkbox" id="na-${id}">Not applicable</label></div></div>`}
+$('layerForm').innerHTML=LAYERS.map((L,i)=>`<details class="layer" ${i===0?'open':''}><summary><span class="lk">${L.k}</span><span><b>${L.n}</b><small>${L.full}</small></span><span class="sc" id="sc-${L.k}">5.0</span></summary>${L.q.map((t,j)=>qHTML(L.k+j,t)).join('')}</details>`).join('');
+$('cForm').innerHTML=CS.map(C=>`<details class="layer" open><summary><span class="lk" style="background:var(--gdeep)">${C.n[0]}</span><span><b>${C.n}</b><small>${C.h}</small></span></summary>${C.items.map((t,j)=>qHTML(C.c+j,t)).join('')}</details>`).join('');
+const ids=[...LAYERS.flatMap(L=>L.q.map((_,j)=>L.k+j)),...CS.flatMap(C=>C.items.map((_,j)=>C.c+j))];
+function sync(id){const r=$(id),na=$('na-'+id).checked;$('w-'+id).classList.toggle('off',na);r.disabled=na;$('v-'+id).textContent=na?'Excluded':`${r.value} · ${WORDS[r.value]}`}
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const to10=m=>m==null?null:(m-1)/4*10;
+function read(p,n){const o=[];for(let j=0;j<n;j++){if(!$('na-'+p+j).checked)o.push(+$(p+j).value)}return o}
+function live(){LAYERS.forEach(L=>{const s=to10(mean(read(L.k,L.q.length)));$('sc-'+L.k).textContent=s==null?'–':s.toFixed(1)})}
+ids.forEach(id=>{$(id).addEventListener('input',()=>{sync(id);live()});$('na-'+id).addEventListener('change',()=>{sync(id);live()})});live();
+$('example').onclick=()=>{$('oName').value='Riverside Community Services (fictional)';for(const k in EXAMPLE)EXAMPLE[k].forEach((v,j)=>{$(k+j).value=v;$('na-'+k+j).checked=false;sync(k+j)});live()};
+
+function build(name,sector,size,L,C){const vals=Object.values(L),health=mean(vals),spread=Math.max(...vals)-Math.min(...vals);
+ return {name,sector,size,L,C,health,spread,alignment:Math.max(0,100-spread*12.5),
+  load:Math.min(100,Math.max(0,.5*(10-C.capacity)*10+.3*(10-health)*10+.2*Math.min(100,spread*15))),
+  pairs:[['F','O'],['O','T'],['T','S']].map(([lo,up])=>({lo,up,gap:L[up]-L[lo]})),date:new Date().toLocaleDateString('en-CA')}}
+function score(){const L={},C={};LAYERS.forEach(x=>L[x.k]=to10(mean(read(x.k,x.q.length)))??5);CS.forEach(x=>C[x.c]=to10(mean(read(x.c,x.items.length)))??5);
+ return build($('oName').value.trim()||'Your organisation',$('oSector').value,$('oSize').value,L,C)}
+const MSG={
+ TS:['Direction is set faster than it can be deployed','Strategy is ahead of tactical deployment: priorities are announced, but people, budget and plans do not follow at the same pace.','Which three priorities would we fund first if we could fund only three?'],
+ ST:['Teams are deploying without clear direction','Tactical work is running ahead of strategic alignment, so effort spreads across competing goals.','Could five leaders describe the goal the same way, separately?'],
+ OT:['Plans are landing on delivery that cannot absorb them','Initiatives arrive faster than day-to-day operations can carry them, so delivery strains or slips.','What did we add this year without taking anything away?'],
+ TO:['Delivery is stronger than how work is directed to it','Operations perform well, but capacity is likely pointed at the wrong things.','Where is our best delivery capacity going today?'],
+ FO:['Delivery is running on weak foundations','Teams carry the work through workarounds because systems, data or governance are not keeping up.','Which workaround would cost us most if the person doing it left?'],
+ OF:['Foundations are in place but delivery is not using them','Systems and structures exist, yet day-to-day work does not draw on them.','What would it take for teams to trust the systems we already have?']};
+const readPair=p=>p.gap>=0?MSG[p.up==='S'?'TS':p.up==='T'?'OT':'FO']:MSG[p.up==='S'?'ST':p.up==='T'?'TO':'OF'];
+const worstOf=r=>[...r.pairs].sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap))[0];
+const zone=r=>r.load>=50?(r.health>=5?['Performing at a cost','Output holds, but the organisation is carrying more than it can sustain.']:['Under strain','Heavy load and weak layers: stabilise before adding anything new.']):(r.health>=5?['Flowing','The layers carry each other and the load is sustainable.']:['Dialling in','Load is manageable, but the layers are not yet performing.']);
+const loadCol=v=>v>=60?'#E98973':v>=40?'#E9C97F':'#1F6F78';
+$('lock').onclick=()=>{result=score();location.hash='results'};
+
+let sid=0;
+function stack(el,r){sid++;const p='s'+sid;const cx=280,w=128,h=60,d=16,ys={S:112,T:236,O:360,F:484},rl=52,rr=508;
+ const ord=['S','T','O','F'];let s=`<svg viewBox="0 0 560 680" role="img" aria-label="Layer stack: ${ord.map(k=>NAME[k]+' '+r.L[k].toFixed(1)).join(', ')}, organisational load ${Math.round(r.load)}"><defs>`;
+ ord.forEach(k=>{const b=BAND(r.L[k]);s+=`<linearGradient id="${p}${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${b.top[0]}"/><stop offset=".75" stop-color="${b.top[1]}"/></linearGradient>`});
+ s+=`<radialGradient id="${p}sh"><stop offset="0" stop-color="#1B2A44" stop-opacity=".22"/><stop offset="1" stop-color="#1B2A44" stop-opacity="0"/></radialGradient></defs>`;
+ s+=`<path d="M${cx} 22 L${cx+232} 140 V470 L${cx} 588 L${cx-232} 470 V140Z" fill="#F4F2EC" stroke="#E3E6EA" stroke-width="1.5"/><path d="M${cx} 22V588" stroke="#E3E6EA" stroke-dasharray="4 6"/>`;
+ [236,360].forEach(y=>s+=`<path d="M${cx-232} ${y-60}L${cx} ${y+58}L${cx+232} ${y-60}" fill="none" stroke="#E3E6EA"/>`);
+ const pipe=(dp,col,lv)=>`<path d="${dp}" fill="none" stroke="${col}" stroke-opacity=".22" stroke-width="13" stroke-linecap="round"/><path d="${dp}" fill="none" stroke="${col}" stroke-width="3.2" stroke-linecap="round"/><path d="${dp}" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" class="flow${lv==='mis'?' slow':''}"/>`;
+ ord.forEach(k=>{const y=ys[k]+d/2;s+=pipe(`M${cx-w-6} ${y}H${rl+18}`,'#7FC3C8','ok')+pipe(`M${cx+w+6} ${y}H${rr-18}`,'#7FC3C8','ok')});
+ r.pairs.forEach(pr=>{const lv=level(pr.gap),col=LCOL[lv],yA=ys[pr.lo]+d/2,yB=ys[pr.up]+d/2;
+  const L=`M${rl+18} ${yA}Q${rl} ${yA} ${rl} ${yA-18}V${yB+18}Q${rl} ${yB} ${rl+18} ${yB}`,R=`M${rr-18} ${yA}Q${rr} ${yA} ${rr} ${yA-18}V${yB+18}Q${rr} ${yB} ${rr-18} ${yB}`;
+  s+=pipe(L,col,lv)+pipe(R,col,lv);
+  if(lv==='mis'){const ym=(yA+yB)/2;[rl,rr].forEach(x=>s+=`<rect x="${x-9}" y="${ym-7}" width="18" height="14" rx="3" fill="#FBFBFA"/><path d="M${x-7} ${ym-3}l5 3l-4 3M${x+7} ${ym-3}l-5 3l4 3" fill="none" stroke="#9E5139" stroke-width="2" stroke-linecap="round"/>`)}});
+ const yF=ys.F+d/2,lc=loadCol(r.load);
+ s+=pipe(`M${rl+18} ${yF}Q${rl} ${yF} ${rl} ${yF+18}V600Q${rl} 618 ${rl+18} 618H${cx-120}`,lc,'ok')+pipe(`M${rr-18} ${yF}Q${rr} ${yF} ${rr} ${yF+18}V600Q${rr} 618 ${rr-18} 618H${cx+120}`,lc,'ok');
+ s+=`<ellipse cx="${cx}" cy="${ys.F+h+30}" rx="${w+20}" ry="26" fill="url(#${p}sh)"/>`;
+ ['F','O','T','S'].forEach(k=>{const y=ys[k],b=BAND(r.L[k]);
+  s+=`<g><path d="M${cx-w} ${y}L${cx} ${y+h}V${y+h+d}L${cx-w} ${y+d}Z" fill="${b.l}"/><path d="M${cx+w} ${y}L${cx} ${y+h}V${y+h+d}L${cx+w} ${y+d}Z" fill="${b.r}"/>
+  <path d="M${cx} ${y-h}L${cx+w} ${y}L${cx} ${y+h}L${cx-w} ${y}Z" fill="url(#${p}${k})"/>
+  <path d="M${cx-w+10} ${y-1}L${cx} ${y-h+6}L${cx+w-10} ${y-1}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>
+  <path d="M${cx-w*.55} ${y-h*.42}L${cx-w*.2} ${y-h*.8}L${cx+w*.1} ${y-h*.65}L${cx-w*.3} ${y-h*.18}Z" fill="#fff" fill-opacity=".22"/>
+  <text x="${cx}" y="${y-16}" text-anchor="middle" font-size="13" font-weight="700" letter-spacing=".04em" fill="${b.t}" fill-opacity=".85">${NAME[k]}</text>
+  <text x="${cx}" y="${y+22}" text-anchor="middle" font-size="38" font-weight="700" fill="${b.t}">${r.L[k].toFixed(1)}</text></g>`});
+ const lt=lc==='#E9C97F'?'#8A6A2F':lc==='#E98973'?'#9E5139':'#1F6F78';
+ s+=`<g style="filter:drop-shadow(0 12px 18px rgba(27,42,68,.18))"><rect x="${cx-120}" y="582" width="240" height="78" rx="16" fill="#fff" stroke="#E3E6EA"/></g>
+  <rect x="${cx-100}" y="598" width="200" height="10" rx="5" fill="#ECE8E1"/><rect x="${cx-100}" y="598" width="${2*r.load}" height="10" rx="5" fill="${lc}"/>
+  <text x="${cx-100}" y="642" font-size="14" font-weight="700" fill="#454545">Organisational load</text><text x="${cx+100}" y="644" text-anchor="end" font-size="24" font-weight="700" fill="${lt}">${Math.round(r.load)}</text></svg>`;
+ el.innerHTML=s}
+
+function zoneMap(r){const W=520,H=230,l=30,b=200,t=8,rt=512;const X=v=>l+(rt-l)*v/10,Y=v=>b-(b-t)*v/100;
+ const z=(x0,y0,x1,y1,c,txt,e)=>`<rect x="${X(x0)}" y="${Y(y1)}" width="${X(x1)-X(x0)}" height="${Y(y0)-Y(y1)}" fill="${c}"/><text x="${e?X(x1)-10:X(x0)+10}" y="${Y(y1)+20}" text-anchor="${e?'end':'start'}" font-size="13" font-weight="600" fill="#5B6270">${txt}</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Load against layer health">${z(0,50,5,100,'#FBE6DF','Under strain')}${z(5,50,10,100,'#F6EEDA','Performing at a cost',1)}${z(0,0,5,50,'#F2F3F5','Dialling in')}${z(5,0,10,50,'#E1EFF0','Flowing',1)}
+ <text x="${(l+rt)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="#5B6270">Layer health →</text><text x="14" y="${(t+b)/2}" transform="rotate(-90 14 ${(t+b)/2})" text-anchor="middle" font-size="12" fill="#5B6270">Load →</text>
+ <circle cx="${X(r.health)}" cy="${Y(r.load)}" r="12" fill="#1B2A44"/><circle cx="${X(r.health)}" cy="${Y(r.load)}" r="5" fill="#fff"/><text x="${X(r.health)+(r.health>7?-18:18)}" y="${Y(r.load)+5}" text-anchor="${r.health>7?'end':'start'}" font-size="14" font-weight="700" fill="#1B2A44">Today</text></svg>`}
+function renderResults(){const w=$('resWrap');
+ if(!result){w.innerHTML=`<div class="empty"><h1 style="font-size:34px">No baseline yet</h1><p>Complete the assessment and lock your baseline to see results.</p><a class="btn solid" href="#assess">Start the assessment</a></div>`;return}
+ const r=result,wst=worstOf(r),[zn,zd]=zone(r),head=level(wst.gap)==='ok'?'Your layers are carrying each other.':readPair(wst)[0]+'.';
+ w.innerHTML=`<div class="rhead"><div><p class="small" style="margin:0 0 8px">${esc(r.name)} · ${esc(r.sector)} · ${esc(r.size)} people · baseline locked ${r.date}</p><h1>${esc(head)}</h1></div><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#assess">Adjust answers</a><button class="btn solid" id="toStudio" type="button">Send to Studio</button></div></div>
+ <div class="rgrid"><div class="panel"><h3>The S/T/O/F structure</h3><p class="small" style="margin-top:-4px">Energy flows up the rails from Foundations. It slows and breaks where neighbouring layers are out of step.</p><div class="fig" id="stk"></div>
+  <p class="small" style="display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 0"><span><span style="color:#1F6F78">●</span> aligned</span><span><span style="color:#C9A85F">●</span> strain, 1 to 2 points</span><span><span style="color:#E98973">●</span> misaligned, 2+ points</span></p></div>
+ <div><div class="panel" style="margin-bottom:18px"><h3>Layer by layer</h3>${LAYERS.map((L,i)=>{const sc=r.L[L.k],b=BAND(sc);return `<details class="lc" ${i===0?'open':''}><summary><span class="ic" style="background:${b.top[0]};color:${b.tx}">${L.k}</span><span><b>${L.full}</b><small style="color:${b.tx}">${b.w}</small></span><span class="num">${sc.toFixed(1)}</span><span class="bar"><div style="width:${sc*10}%;background:${b.c}"></div></span></summary><p>${L.read[sc<4?0:sc<7?1:2]}</p></details>`}).join('')}</div>
+ <div class="panel"><h3>${zn}</h3><p class="small" style="margin-top:-4px">${zd}</p><div class="kpis"><div class="kpi"><b>Organisational load</b><span>${Math.round(r.load)}</span><div class="bar"><div style="width:${r.load}%;background:${loadCol(r.load)}"></div></div><span class="small" style="font-size:12px;font-weight:500">lower is better</span></div><div class="kpi"><b>Alignment</b><span>${Math.round(r.alignment)}</span><div class="bar"><div style="width:${r.alignment}%;background:#1F6F78"></div></div><span class="small" style="font-size:12px;font-weight:500">higher is better</span></div></div><div class="fig">${zoneMap(r)}</div></div></div></div>
+ <div class="rgrid" style="margin-top:18px"><div class="panel"><h3>Misalignment between layers</h3><ul class="mis">${r.pairs.slice().reverse().map(p=>{const lv=level(p.gap),m=readPair(p);return `<li><span class="dot" style="background:${LCOL[lv]}"></span><b>${NAME[p.up]} and ${NAME[p.lo]}: ${lv==='ok'?'aligned':Math.abs(p.gap).toFixed(1)+' points apart'}</b><span>${lv==='ok'?'These layers are carrying each other.':m[1]}</span></li>`}).join('')}</ul></div>
+ <div class="panel"><h3>Readiness: the three C's</h3>${CS.map(C=>{const v=r.C[C.c],b=BAND(v);return `<div class="cbar"><span>${C.n}</span><div class="t"><div style="width:${v*10}%;background:${b.c}"></div></div><b>${v.toFixed(1)}</b></div>`}).join('')}
+  <h3 style="margin-top:22px">Questions for your team</h3><ul style="padding-left:1.2em;margin:0">${r.pairs.filter(p=>level(p.gap)!=='ok').map(p=>`<li style="margin-bottom:6px">${readPair(p)[2]}</li>`).join('')||'<li>What must any change protect, given what is working?</li>'}<li>Where would two people in this room describe the same thing differently?</li></ul></div></div>
+ <p class="small" style="margin-top:16px">Scores use draft rubric v0.1. Thresholds will be calibrated as more organisations complete the assessment.</p>`;
+ stack($('stk'),r);$('toStudio').onclick=()=>{location.hash='studio'}}
+
+const SAMPLE=[build('Harbourline Credit Union','Financial services','250 to 1,000',{S:7.5,T:5,O:4.4,F:3.1},{capacity:3.8,capability:5,competency:6.2}),
+ build('Northgate Housing Trust','Non-profit','50 to 250',{S:5.6,T:5.9,O:6.3,F:5.2},{capacity:5.5,capability:6,competency:6.8}),
+ build('Cedar Valley Municipal Services','Public sector','Over 1,000',{S:8.1,T:4.4,O:5,F:4.7},{capacity:3.1,capability:4.4,competency:5.6})];
+SAMPLE.forEach((x,i)=>x.date=['2026-11-28','2026-11-19','2026-11-07'][i]);
+function aiText(r){const ord=['F','O','T','S'],best=ord.reduce((a,b)=>r.L[b]>r.L[a]?b:a),low=ord.reduce((a,b)=>r.L[b]<r.L[a]?b:a),wst=worstOf(r),m=readPair(wst);
+ return `Summary\n${r.name} scores ${r.health.toFixed(1)} out of 10 on layer health, with an organisational load of ${Math.round(r.load)}. ${zone(r)[1]}\n\nMain misalignment\n${NAME[wst.up]} and ${NAME[wst.lo]}, ${Math.abs(wst.gap).toFixed(1)} points apart. ${m[1]}\n\nStrongest layer: ${NAME[best]} (${r.L[best].toFixed(1)}). Weakest layer: ${NAME[low]} (${r.L[low].toFixed(1)}).\n\nSuggested first conversation\n${m[2]}\n\nSuggested first move\nStart where the energy breaks: strengthen ${NAME[wst.gap>=0?wst.lo:wst.up]} before asking more of ${NAME[wst.gap>=0?wst.up:wst.lo]}.`}
+function renderAssessStudio(w){
+ const rows=[...(result?[{...result,mine:true}]:[]),...SAMPLE];selRow=Math.min(selRow,rows.length-1);const cur=rows[selRow];
+ w.innerHTML=`<p class="small" style="margin:0 0 12px">Submitted assessments. Rows marked sample are fictional; nothing is saved yet in this preview.</p>
+ <div class="panel" style="overflow-x:auto"><table class="stack"><thead><tr><th>Organisation</th><th>Sector</th><th>Size</th><th style="text-align:right">Health</th><th style="text-align:right">Load</th><th>Largest gap</th><th>Date</th></tr></thead><tbody>${rows.map((r,i)=>{const g=worstOf(r);return `<tr data-i="${i}" class="${i===selRow?'sel':''}" tabindex="0"><td><b style="color:var(--ink)">${esc(r.name)}</b> <span class="small">${r.mine?'(your demo run)':'(sample)'}</span></td><td>${esc(r.sector)}</td><td>${esc(r.size)}</td><td class="n">${r.health.toFixed(1)}</td><td class="n">${Math.round(r.load)}</td><td>${g.up} and ${g.lo}, ${Math.abs(g.gap).toFixed(1)}</td><td>${r.date}</td></tr>`}).join('')}</tbody></table></div>
+ <div class="rgrid"><div class="panel"><h3>${esc(cur.name)}</h3><div class="fig" id="sstk"></div></div>
+ <div class="panel"><h3>AI assessment</h3><p class="small" style="margin-top:-4px">In the build, this calls the AI model through the server, with the rubric and Next Pattern Intel's frameworks as context.</p><button class="btn solid" id="run" type="button">Run AI assessment</button><div id="aiOut"></div></div></div>`;
+ stack($('sstk'),cur);
+ w.querySelectorAll('tbody tr').forEach(tr=>{const go=()=>{selRow=+tr.dataset.i;renderAssessStudio(w)};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+ $('run').onclick=()=>{const b=$('run');b.disabled=true;b.innerHTML='<span class="spin"></span> Assessing';setTimeout(()=>{b.disabled=false;b.textContent='Run again';$('aiOut').innerHTML=`<div class="ai">${esc(aiText(cur))}</div><p class="small">Sample output, written by rules in this demo.</p>`},1400)}}
+
+
+const FIELDS=[{k:'sig',n:'Signals',q:"What's changing outside that we can't ignore?"},{k:'str',n:'Strategic',q:'Where are we going, and would everyone describe it the same way?'},
+ {k:'id',n:'Identity',q:'What do we exist to do, and what must never change?'},{k:'ops',n:'Operational',q:'Where does daily work wait, loop or need a workaround?'},
+ {k:'val',n:'Value',q:'What do the people we serve actually experience?'},{k:'tac',n:'Tactical',q:'How do plans, people and budget reach the work?'},
+ {k:'ppl',n:'People',q:'Who carries the most, and how much room do they have?'},{k:'park',n:'Parking lot',q:"What's undecided or out of scope for today?"},
+ {k:'move',n:'First moves',q:"What's one thing we'll do next, who owns it, and by when?"}];
+const FN=Object.fromEntries(FIELDS.map(f=>[f.k,f.n]));const RATED=FIELDS.filter(f=>f.k!=='park'&&f.k!=='move');
+const CEX=[['sig','Fr','New provincial reporting rules',.04,.08],['sig','Fr','Two senior people retiring',.3,.42],['sig','St','Strong reputation with funders',.05,.72],
+ ['str','St','Three-year plan approved',.04,.06],['str','Fr','Each director describes the goal differently',.5,.45],['id','St','Known for showing up for community',.06,.1],['id','Qu','Are we a service or a movement?',.45,.55],
+ ['tac','Fr','14 "top" priorities',.04,.08],['tac','Qu','Who signs off on new programmes?',.52,.5],['tac','Fr','Every decision goes to the director',.08,.8],
+ ['ops','Fr','Intake re-entered in two systems',.04,.06],['ops','Fr','Staff keep their own trackers',.5,.45],['ops','St','Front line knows clients by name',.1,.8],
+ ['val','Fr','Clients wait longer than last year',.05,.08],['val','St','High trust once people are in',.4,.6],['ppl','Fr','Same three people on every project',.04,.1],['ppl','St','Managers trusted by their teams',.5,.65],
+ ['move','Id','Walk intake end to end with the front line, by March',.03,.2],['park','Qu','Scope: client services division',.02,.25]];
+let notes=[],nid=1,ccol='Fr';
+$('cFld').innerHTML=FIELDS.map(f=>`<option value="${f.k}">${f.n}</option>`).join('');$('cFld').value='ops';
+$('board').innerHTML=FIELDS.map(f=>`<article class="fld2 ${f.k}" style="grid-area:${f.k}"><h4>${f.n}<small id="cn-${f.k}"></small></h4><p class="pq">${f.q}</p><div class="surf" data-f="${f.k}"></div></article>`).join('');
+document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{ccol=b.dataset.c;document.querySelectorAll('.sw button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+function addNote(t,c,f,x,y){const n=notes.filter(z=>z.f===f).length;notes.push({id:nid++,t,c,f,x:x??[.03,.5,.06,.45,.1][n%5],y:y??[.05,.1,.45,.5,.8][n%5]})}
+function paint(){document.querySelectorAll('.surf').forEach(sf=>{const f=sf.dataset.f;sf.innerHTML=notes.filter(n=>n.f===f).map(n=>`<div class="stk ${n.c}" data-id="${n.id}" tabindex="0" style="left:calc(${n.x} * (100% - 112px));top:calc(${n.y} * (100% - 64px));rotate:${((n.id*37)%7-3)*.6}deg">${esc(n.t)}<button data-del="${n.id}" aria-label="Remove sticky">×</button></div>`).join('');const c=notes.filter(n=>n.f===f).length;$('cn-'+f).textContent=c?c+(c>1?' stickies':' sticky'):''});readout()}
+function readout(){const cnt=(f,c)=>notes.filter(n=>n.f===f&&(!c||n.c===c)).length,max=Math.max(1,...RATED.map(f=>cnt(f.k)));
+ $('cBars').innerHTML=RATED.map(f=>`<div class="cb"><span>${f.n}</span><div class="t">${['Fr','St','Qu','Id'].map(c=>cnt(f.k,c)?`<div class="${c}" style="width:${cnt(f.k,c)/max*100}%"></div>`:'').join('')}</div><b>${cnt(f.k)||'–'}</b></div>`).join('');
+ const F=RATED.reduce((a,f)=>a+cnt(f.k,'Fr'),0),G=RATED.reduce((a,f)=>a+cnt(f.k,'St'),0),Q=RATED.reduce((a,f)=>a+cnt(f.k,'Qu'),0);
+ if(!notes.length){$('cHead').textContent='Your pattern builds as the wall fills.';$('cSub').textContent='Start anywhere. Where friction gathers, what holds and what nobody has said yet will show up here.';$('cStart').innerHTML='<h3>Questions to open the conversation</h3><ul style="padding-left:1.2em;margin:0"><li>What do we keep working around?</li><li>What would we never want to lose?</li><li>Where do we each describe the same thing differently?</li></ul>';return}
+ const sc=k=>cnt(k,'Fr')+cnt(k,'Qu')*.5-cnt(k,'St')*.5,k=['id','str','val','ppl','tac','ops','sig'].reduce((a,b)=>sc(b)>sc(a)?b:a),spread=RATED.filter(f=>cnt(f.k,'Fr')).length;
+ $('cHead').textContent=spread>=4?'Friction shows up across most of the canvas.':F&&cnt(k,'Fr')>=2?`Friction is gathering in ${FN[k]}.`:G>F?'More is holding than slipping, so far.':'A pattern is starting to form.';
+ $('cSub').textContent=spread>=4?'When almost every area feels it, the cause rarely sits in one place. It usually starts closer to the core.':`${F} friction, ${G} strength and ${Q} open ${Q===1?'question':'questions'} on the wall.`;
+ const up=['tac','ops','ppl'].includes(k)&&(cnt('str','Fr')+cnt('str','Qu')+cnt('id','Qu'))?` There is also friction or an open question in Strategic or Identity, so ask whether what's felt in ${FN[k]} actually starts there.`:'';
+ $('cStart').innerHTML=`<h3>Talk about ${FN[k]} first</h3><p style="margin:0 0 12px">Where friction gathers is where it's felt, which isn't always where it starts.${up}</p><h3 style="font-size:17px">Questions for the room</h3><ul style="padding-left:1.2em;margin:0"><li>Where does the friction in ${FN[k]} really start? Keep asking "and why is that?"</li>${Q?`<li>You have ${Q} open ${Q>1?'questions':'question'}. Who would know the answer, and are they in the room?</li>`:''}<li>Keep first moves to three or fewer, each with an owner and a date.</li></ul>`}
+$('cForm2').onsubmit=e=>{e.preventDefault();const t=$('cTxt').value.trim();if(!t)return;addNote(t,ccol,$('cFld').value);$('cTxt').value='';paint()};
+$('cEx').onclick=()=>{notes=[];nid=1;CEX.forEach(([f,c,t,x,y])=>addNote(t,c,f,x,y));paint()};$('cClr').onclick=()=>{notes=[];paint()};
+let dg=null;
+$('board').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){notes=notes.filter(n=>n.id!==+d.dataset.del);paint()}});
+$('board').addEventListener('pointerdown',e=>{const el=e.target.closest('.stk');if(!el||e.target.closest('button'))return;const r=el.getBoundingClientRect();
+ dg={el,id:+el.dataset.id,dx:e.clientX-r.left,dy:e.clientY-r.top};el.classList.add('drag');el.style.left=r.left+'px';el.style.top=r.top+'px';el.setPointerCapture(e.pointerId)});
+addEventListener('pointermove',e=>{if(!dg)return;dg.el.style.left=e.clientX-dg.dx+'px';dg.el.style.top=e.clientY-dg.dy+'px';document.querySelectorAll('.surf').forEach(s=>s.classList.remove('over'));const s=document.elementFromPoint(e.clientX,e.clientY)?.closest('.surf');if(s)s.classList.add('over')});
+addEventListener('pointerup',e=>{if(!dg)return;const s=document.elementFromPoint(e.clientX,e.clientY)?.closest('.surf');document.querySelectorAll('.surf').forEach(x=>x.classList.remove('over'));const n=notes.find(z=>z.id===dg.id);
+ if(s&&n){const r=s.getBoundingClientRect();n.f=s.dataset.f;n.x=Math.max(0,Math.min(1,(e.clientX-dg.dx-r.left)/Math.max(1,r.width-112)));n.y=Math.max(0,Math.min(1,(e.clientY-dg.dy-r.top)/Math.max(1,r.height-64)))}
+ dg=null;paint()});
+CEX.forEach(([f,c,t,x,y])=>addNote(t,c,f,x,y));paint();
+
+
+
+
+let stab='walls';
+async function renderStudio(){const w=$('studioWrap'),PI=window.PostIt;w.innerHTML='<p class="small">Loading the Studio…</p>';await PI.ready;const caps=PI.caps,api=PI.store.mode==='api';
+ if(!caps.host){w.innerHTML=`<div class="panel login"><h2 style="font-size:30px">Studio</h2><p>For the Next Pattern Intel team: create Post-it walls, review assessments and run the AI.</p>${api?`<form id="lf" class="fld" style="gap:8px"><label for="lu">Username or email</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button class="btn solid" style="margin-top:10px">Sign in</button></form>`:'<p class="small">In this preview, the Studio opens for the owner and editors of this page. On the live site, Valentin and Oksana sign in here with a username and password.</p>'}</div>`;
+  const lf=$('lf');if(lf)lf.onsubmit=async e=>{e.preventDefault();try{await PI.login($('lu').value,$('pw').value);renderStudio()}catch(err){alertBox(err.message||'Sign-in failed')}};return}
+ w.innerHTML=`<div class="rhead" style="margin-bottom:8px"><div><h1 style="font-size:clamp(30px,3.6vw,42px)">Studio</h1><p class="small" style="margin:0">${caps.hostName?'Signed in as '+esc(caps.hostName):'Host access'}</p></div>${api?'<button class="btn quiet" id="out" type="button">Sign out</button>':''}</div>
+ <div class="stabs" role="tablist"><button role="tab" data-t="walls" aria-selected="${stab==='walls'}">Post-it walls</button><button role="tab" data-t="assess" aria-selected="${stab==='assess'}">Assessments</button></div><div id="stabBody"></div>`;
+ w.querySelectorAll('.stabs button').forEach(b=>b.onclick=()=>{stab=b.dataset.t;renderStudio()});
+ const out=$('out');if(out)out.onclick=async()=>{await PI.logout();renderStudio()};
+ if(stab==='walls')PI.show($('stabBody'),'host');else{PI.stop();renderAssessStudio($('stabBody'))}}
+function alertBox(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200)}
+
+const VIEWS=['home','assess','results','canvas','postit','pi','studio'];
+const HERO=build('Sample','','',{S:8.3,T:5.4,O:4.6,F:3.2},{capacity:4,capability:5,competency:6});
+async function route(){let v=location.hash.slice(1);const tools=v==='tools';if(tools)v='home';
+ const pi=/^(join|wall|view)-/.test(v);if(v!=='studio'&&window.PostIt)PostIt.stop();
+ document.body.classList.toggle('bare',/^(join|wall)-/.test(v));
+ const show=pi?'pi':(VIEWS.includes(v)?v:'home');
+ VIEWS.forEach(x=>$('v-'+x).hidden=x!==show);document.querySelectorAll('.nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===(pi?'postit':show)));
+ if(pi){$('piApp').innerHTML='<p class="small" style="padding:40px;text-align:center">Loading…</p>';await PostIt.ready;PostIt.show($('piApp'),v);return}
+ if(show==='results')renderResults();if(show==='studio')renderStudio();if(show==='home')stack($('heroFig'),HERO);
+ if(tools)$('tools').scrollIntoView();else window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
