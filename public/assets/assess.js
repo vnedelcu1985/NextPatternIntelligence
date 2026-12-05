@@ -5,10 +5,10 @@
    Quick version: 15 questions. Full version: 33.
    Scores are shown with a likely range, never as a verdict. A deeper look (the Studio case file) is what confirms them.
 
-   NPIAssess.form(el)                 the questionnaire
-   NPIAssess.results(el, r, opts)     the results page (opts.client: a client's private link; opts.host: inside the Studio)
+   NPIAssess.form(el)                 the questionnaire: one section per screen (swipe on phones)
+   NPIAssess.results(el, r, opts)     the results, in parts (opts.client: a client's private link; opts.host: inside the Studio)
    NPIAssess.hero(el)                 the drawing on the home page
-   Wording and thresholds live in the constants below. Scoring v0.3 (draft). */
+   Questions and thresholds live in the constants below; the plain-language readout lives in rubric.js. Scoring v0.4 (draft). */
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,7 +41,8 @@
   const ROOM = 'Breathing room';   // the name for 100 minus organisational load; change it here
   const TOOL = 'Intake';           // what the tool is called on screen
   // signal words for a score out of 100 (shown instead of a bare number)
-  const LEVEL = v => v == null ? '–' : v < 40 ? 'Low' : v < 60 ? 'Mixed' : v < 80 ? 'Good' : 'Strong';
+  // the level names and thresholds (35 / 60 / 80, from the NPI engine) live in rubric.js
+  const LEVEL = v => v == null ? '–' : window.NPIRubric.LEVELS[window.NPIRubric.level(v)];
   // how far a self-reported score could be off: one person's answers, fewer questions, more 'don't know' = wider
   const margin = (r, kind) => { const dk = Object.values(r.ans || {}).filter(v => v === 'dk').length;
     return (r.ver === 'full' ? 10 : 15) + Math.min(10, dk * 2) + (kind === 'value' && r.conf != null && r.conf <= 2 ? 5 : 0); };
@@ -92,8 +93,8 @@
   const BLOCK_AT = [['S', 'Strategic'], ['T', 'Tactical'], ['O', 'Operational'], ['V', 'Value']];
   const ZONES = {
     flow: { n: 'Sustainable Flow', c: '#17565E', bg: '#E1F5EE', head: 'The layers carry each other, and the load is sustainable.' },
-    stuck: { n: 'Stuck', c: '#8A6A2F', bg: '#FAEEDA', head: 'You deliver value, but at a load you can’t sustain.' },
-    breaking: { n: 'Breaking Point', c: '#9E5139', bg: '#FAECE7', head: 'Heavy load and little value getting through: stabilise before adding anything new.' },
+    stuck: { n: 'Stuck', c: '#8A6A2F', bg: '#FAEEDA', head: 'You deliver value, but at a load that is hard to sustain.' },
+    breaking: { n: 'Breaking Point', c: '#9E5139', bg: '#FAECE7', head: 'At risk: carrying more than it can sustain, with little value getting through.' },
     incubating: { n: 'Incubating', c: '#5B6270', bg: '#F1EFE8', head: 'The load is manageable, but value isn’t coming through yet.' }
   };
   const FIRST = {
@@ -104,7 +105,7 @@
 
   /* ---------------- state ---------------- */
   const KEY = 'npi-assess-v2', RKEY = 'npi-assess-result-v2';
-  let st = store(KEY) || { ver: 'quick', profile: { type: 'business' }, ans: {}, block: {} };
+  let st = store(KEY) || { ver: 'quick', profile: { type: 'business' }, ans: {}, block: {}, step: 0, person: { name: '', email: '' } };
   const save = () => store(KEY, st);
   const pubWords = () => st.profile.type !== 'business';
   const healthIds = LAYERS.flatMap(L => LENS.map(x => L.k + x.k));
@@ -154,7 +155,7 @@
   }
 
   /* ---------------- colours ---------------- */
-  const BAND = s => s < 4 ? { w: 'High friction', top: ['#F8CFC2', '#E98973'], l: '#D7735E', r: '#C2604C', t: '#4A2014', c: '#E98973', tx: '#9E5139' }
+  const BAND = s => s < 3.5 ? { w: 'High friction', top: ['#F8CFC2', '#E98973'], l: '#D7735E', r: '#C2604C', t: '#4A2014', c: '#E98973', tx: '#9E5139' }
     : s < 6 ? { w: 'Strained', top: ['#F7E8C4', '#E9C97F'], l: '#D3B067', r: '#BC9A53', t: '#3F3110', c: '#E9C97F', tx: '#8A6A2F' }
       : s < 8 ? { w: 'Holding', top: ['#D6EDEF', '#7FC3C8'], l: '#64ADB3', r: '#4E979D', t: '#103538', c: '#7FC3C8', tx: '#17565E' }
         : { w: 'Flowing', top: ['#6FA9AF', '#1F6F78'], l: '#17565E', r: '#124A51', t: '#FFFFFF', c: '#1F6F78', tx: '#17565E' };
@@ -245,152 +246,231 @@
     return s + '</svg>';
   }
 
-  /* ---------------- the form ---------------- */
-  // the 1 to 5 answer: a slider that names the point it's on and takes its colour (coral at 1, teal at 5).
-  // An untouched slider is not an answer: it stays grey with "Slide to answer" until it's moved or tapped.
-  const SCOL = ['#C9CED6', '#E98973', '#F0A68F', '#E9C97F', '#7FC3C8', '#1F6F78'], STXT = ['#5B6270', '#9E5139', '#A35A40', '#8A6A2F', '#17565E', '#1F6F78'];
-  const sliderState = (box, v, labels) => { const set = Number.isInteger(v), n = set ? v : 3;
-    box.dataset.set = set ? '1' : '0'; box.style.setProperty('--c', SCOL[set ? n : 0]); box.style.setProperty('--t', STXT[set ? n : 0]); box.style.setProperty('--p', ((n - 1) / 4 * 100) + '%');
-    const r = box.querySelector('input'); r.value = n; r.setAttribute('aria-valuetext', set ? `${n}: ${labels[n]}` : 'Not answered yet');
-    box.querySelector('.asl-out').innerHTML = set ? `<b>${n}</b>${esc(labels[n])}` : v === 'dk' ? '<b>?</b>Don’t know' : 'Slide to answer';
-    box.querySelector('.dk').setAttribute('aria-pressed', v === 'dk'); };
+  /* ---------------- small helpers ---------------- */
+  // swipe left or right on phones; ignores swipes that start on a slider, a field or a board
+  function swipe(el, onNext, onPrev) {
+    let x0 = null, y0 = null;
+    el.addEventListener('touchstart', e => { const t = e.target; if (t.closest('input,select,textarea,.nb,.fig,details')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) (dx < 0 ? onNext : onPrev)(); }, { passive: true });
+  }
+  const validEmail = v => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(v);
+  const stat = (ev, x) => { try { window.NPICases && NPICases.stat && NPICases.stat(ev, st.ver, x); } catch (e) { } };
+
+  /* ---------------- the form: one section per screen ----------------
+     Start (what it is, you, your organisation, Quick or Full) · Strategic · Tactical · Operational · Value · Readiness (Full).
+     The 1 to 5 answer is a slider whose first stop is "Don't know" (0, from the NPI engine's "N/A"): it counts as answered and adds nothing to the score.
+     An untouched slider is not an answer: it stays grey with "Slide to answer" until it is moved or tapped. */
+  const SCOL = ['#9AA3B0', '#E98973', '#F0A68F', '#E9C97F', '#7FC3C8', '#1F6F78'], STXT = ['#5B6270', '#9E5139', '#A35A40', '#8A6A2F', '#17565E', '#1F6F78'];
+  const DK = 'Don’t know / doesn’t apply';
+  const sliderState = (box, v, labels) => { const set = Number.isInteger(v) || v === 'dk', n = v === 'dk' ? 0 : Number.isInteger(v) ? v : 3;
+    box.dataset.set = set ? '1' : '0'; box.dataset.dk = v === 'dk' ? '1' : '0';
+    box.style.setProperty('--c', set ? SCOL[n] : '#C9CED6'); box.style.setProperty('--t', set ? STXT[n] : '#5B6270'); box.style.setProperty('--p', (n / 5 * 100) + '%');
+    const r = box.querySelector('input'); r.value = n; r.setAttribute('aria-valuetext', !set ? 'Not answered yet' : n === 0 ? DK : `${n}: ${labels[n]}`);
+    box.querySelector('.asl-out').innerHTML = !set ? 'Slide to answer' : n === 0 ? `<b>?</b>${DK}` : `<b>${n}</b>${esc(labels[n])}`; };
   const scaleRow = (id, labels) => `<div class="asl" data-sl="${id}" data-labels="${esc(JSON.stringify(labels))}">
-      <div class="asl-row"><input type="range" min="1" max="5" step="1" value="3" aria-label="Your answer, from 1 (${esc(labels[1])}) to 5 (${esc(labels[5])})"><button type="button" class="dk" aria-pressed="false">Don’t know</button></div>
-      <div class="asl-ends" aria-hidden="true"><span>1 · ${esc(labels[1])}</span><span>${esc(labels[5])} · 5</span></div>
+      <input type="range" min="0" max="5" step="1" value="3" aria-label="Your answer: Don’t know, or from 1 (${esc(labels[1])}) to 5 (${esc(labels[5])})">
+      <div class="asl-ticks" aria-hidden="true"><span>?</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+      <div class="asl-ends" aria-hidden="true"><span>Don’t know</span><span>${esc(labels[1])}</span><span>${esc(labels[5])}</span></div>
       <div class="asl-out" aria-live="polite"></div></div>`;
   const qBlock = (id, text, labels = AGREE) => `<div class="aq" id="aq-${id}"><p>${esc(text)}</p>${scaleRow(id, labels)}</div>`;
   const dirBlock = (id, key) => { const D = DIR[key], pub = pubWords(), opts = pub && D.pubOpts ? D.pubOpts : D.opts;
     return `<div class="aq" id="aq-${id}"><p>${esc(pub && D.pub ? D.pub : D.q)}</p><div class="aq-dir" role="radiogroup">${opts.map(([v, n]) => `<button type="button" role="radio" data-q="${id}" data-v="${v}" aria-checked="${st.ans[id] === v}">${n}</button>`).join('')}<button type="button" role="radio" class="dk" data-q="${id}" data-v="dk" aria-checked="${st.ans[id] === 'dk'}">Don’t know</button></div></div>`; };
-  const blockBlock = k => { const sel = (st.block[k] || []); return `<div class="aq ablock"><p><b>What gets in the way most here?</b> <span class="small">Pick up to two.</span></p><div class="achips">${CAUSES.map(([c, n]) => `<button type="button" data-b="${k}" data-c="${c}" aria-pressed="${sel.includes(c)}">${n}</button>`).join('')}</div></div>`; };
+  const blockBlock = k => { const sel = (st.block[k] || []); return `<div class="aq ablock"><p><b>What gets in the way most here?</b> <span class="small">Optional. Pick up to two.</span></p><div class="achips">${CAUSES.map(([c, n]) => `<button type="button" data-b="${k}" data-c="${c}" aria-pressed="${sel.includes(c)}">${n}</button>`).join('')}</div></div>`; };
+
+  const secs = () => [['start', 'Start'], ...LAYERS.map(L => [L.k, L.n]), ['V', 'Value'], ...(st.ver === 'full' ? [['E', 'Readiness']] : [])];
+  const secItems = k => { const full = st.ver === 'full';
+    if (LAYERS.some(L => L.k === k)) return [...LENS.map(x => k + x.k), ...(full ? [k + 'R'] : [])];
+    if (k === 'V') return [...VD.filter(v => full || v.quick).map(v => v.id), ...VR.filter(v => full || v.quick).map(v => v.id)];
+    if (k === 'E') return full ? EM.map(e => e.id) : [];
+    return []; };
+  const BLURB = 'This is an intake, not an assessment. It gives a first, indicative read of where the gaps may be, based on the way Next Pattern Intel looks at organisations. The full, detailed assessment is something we do with you.';
+  const VBLURB = { quick: 'The whole picture at a glance: where to look first.', full: 'Refines the details for more clarity: decision rights, value, readiness and what gets in the way.' };
 
   function form(el) {
-    const full = st.ver === 'full', P = st.profile, pub = pubWords();
-    el.innerHTML = `<div class="assess">
-      <p class="eyebrow2">A starting read · where to look first</p><h1>Next Pattern <span class="pk">${TOOL}</span></h1>
-      <p class="lead">Score today’s reality, not the plan. Your answers give an indicative read of the three layers, the value they produce and how ready you are for what’s next. It shows where to look first; a deeper look with your team is what confirms it.</p>
+    if (st.step == null || st.step >= secs().length) st.step = 0;
+    st.person = st.person || { name: '', email: '' };
+    const S = secs(), i = st.step, k = S[i][0], full = st.ver === 'full', P = st.profile, pub = pubWords(), last = i === S.length - 1;
+    let body = '';
+    if (k === 'start') body = `
+      <p class="lead" style="margin-top:0">${BLURB}</p>
+      ${st.team ? `<p class="anote" style="margin:0 0 16px">You were invited to a team intake. Your answers go to Next Pattern Intel alongside your colleagues’, so we can see where you agree and where you differ.</p>` : ''}
       <div class="aver" role="radiogroup" aria-label="Version">
-        <button type="button" role="radio" data-ver="quick" aria-checked="${!full}"><b>Quick</b><span>About 5 minutes · 15 questions</span></button>
-        <button type="button" role="radio" data-ver="full" aria-checked="${full}"><b>Full</b><span>About 10 minutes · 33 questions: adds decision rights, value detail, readiness and what gets in the way</span></button></div>
-      <div class="aprog"><div class="aprog-bar"><div id="aprogFill"></div></div><span id="aprogTxt"></span></div>
-      <section class="panel apart aprof"><h2><span class="anum">0</span>About your organisation</h2>
-        <div class="agrid">
-          <div class="fld"><label for="aName">Organisation or team</label><input id="aName" value="${esc(P.name || '')}" placeholder="Client services division"></div>
-          <div class="fld"><label for="aType">Type</label><select id="aType">${[['business', 'Business'], ['public', 'Public sector'], ['nonprofit', 'Non-profit']].map(([v, n]) => `<option value="${v}" ${P.type === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-          <div class="fld"><label for="aSector">Sector</label><select id="aSector">${['Professional services', 'Technology', 'Financial services', 'Health and care', 'Government and public services', 'Education', 'Community and social services', 'Manufacturing', 'Retail and hospitality', 'Construction and property', 'Other'].map(v => `<option ${P.sector === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-          <div class="fld"><label for="aSize">People</label><select id="aSize">${['Under 50', '50 to 250', '250 to 1,000', 'Over 1,000'].map(v => `<option ${P.size === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-          <div class="fld"><label for="aCity">City</label><input id="aCity" value="${esc(P.city || '')}" placeholder="Toronto" autocomplete="address-level2"></div>
-          <div class="fld"><label for="aRegion">Province, state or country</label><input id="aRegion" value="${esc(P.region || '')}" placeholder="Ontario, Canada" autocomplete="address-level1"></div>
-          <div class="fld"><label for="aRole">Your role</label><select id="aRole">${['Leadership', 'Management', 'Front line', 'Board or adviser'].map(v => `<option ${P.role === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        </div></section>
-      <section class="panel apart"><h2><span class="anum">1</span>Health of the three layers</h2><p class="small">The same four questions for each layer: is it clear on its part, does it deliver, can it carry the weight, and do the handoffs work?</p>
-        ${LAYERS.map(L => `<div class="alayer"><h3><span class="lk2">${L.k}</span>${L.n}<small>${L.who}</small></h3>${LENS.map(x => `<div class="alens">${x.n}</div>${qBlock(L.k + x.k, L.q[x.k])}${x.k === 'C' && full ? qBlock(L.k + 'R', RIGHTS[L.k]) : ''}`).join('')}${full ? blockBlock(L.k) : ''}</div>`).join('')}
-      </section>
-      <section class="panel apart"><h2><span class="anum">2</span>Value</h2><p class="small">Value delivered: what ${pub ? 'the people you serve' : 'clients'} receive. Value realised: what the organisation keeps from it.</p>
+        <button type="button" role="radio" data-ver="quick" aria-checked="${!full}"><b>Quick</b><span>${VBLURB.quick}</span><small>About 5 minutes · 15 questions</small></button>
+        <button type="button" role="radio" data-ver="full" aria-checked="${full}"><b>Full</b><span>${VBLURB.full}</span><small>About 10 minutes · 33 questions</small></button></div>
+      <h3 class="asub">About you</h3>
+      <div class="agrid">
+        <div class="fld"><label for="pName">Your name</label><input id="pName" value="${esc(st.person.name)}" autocomplete="name" maxlength="80"></div>
+        <div class="fld"><label for="pEmail">Email</label><input id="pEmail" type="email" value="${esc(st.person.email)}" autocomplete="email" maxlength="160" inputmode="email"><span class="small">We email you a link to your results that works for 5 days. Without an email, the link works for 1 day.</span></div>
+      </div>
+      <h3 class="asub">About your organisation</h3>
+      <p class="small" style="margin:-4px 0 12px">This gives us a general understanding of your organisation. We read organisations partly by their size, sector and where they are. The organisation’s name is optional.</p>
+      <div class="agrid">
+        <div class="fld"><label for="aName">Organisation or team <span class="small">(optional)</span></label><input id="aName" value="${esc(P.name || '')}" placeholder="Client services division" maxlength="120"></div>
+        <div class="fld"><label for="aType">Type</label><select id="aType">${[['business', 'Business'], ['public', 'Public sector'], ['nonprofit', 'Non-profit']].map(([v, n]) => `<option value="${v}" ${P.type === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aSector">Sector</label><select id="aSector">${['Professional services', 'Technology', 'Financial services', 'Health and care', 'Government and public services', 'Education', 'Community and social services', 'Manufacturing', 'Retail and hospitality', 'Construction and property', 'Other'].map(v => `<option ${P.sector === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aSize">People</label><select id="aSize">${['Under 50', '50 to 250', '250 to 1,000', 'Over 1,000'].map(v => `<option ${P.size === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aCity">City</label><input id="aCity" value="${esc(P.city || '')}" placeholder="Toronto" autocomplete="address-level2" maxlength="60"></div>
+        <div class="fld"><label for="aRegion">Province, state or country</label><input id="aRegion" value="${esc(P.region || '')}" placeholder="Ontario, Canada" autocomplete="address-level1" maxlength="80"></div>
+        <div class="fld"><label for="aRole">Your role</label><select id="aRole">${['Leadership', 'Management', 'Front line', 'Board or adviser'].map(v => `<option ${P.role === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      </div>
+      <label class="acheck" style="margin-top:16px"><input type="checkbox" id="aKeep" ${st.keep ? 'checked' : ''}> <span>After 30 days, Next Pattern Intel may keep an anonymised copy (no names, no email, no city) to learn how organisations work.</span></label>
+      <p class="small" style="margin:10px 0 0">We keep your answers for 30 days so we can follow up if you ask us to, then delete them. Your name and email are never sent to AI. <a href="#privacy">How we handle your information</a></p>
+      <input type="text" id="aWeb" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">`;
+    else if (LAYERS.some(L => L.k === k)) { const L = LAYERS.find(x => x.k === k);
+      body = `<div class="alayer"><h2><span class="lk2">${L.k}</span>${L.n}<small>${L.who}</small></h2><p class="small" style="margin:-2px 0 6px">${esc(window.NPIRubric ? NPIRubric.AREAS[L.k].about : '')}</p>
+        ${LENS.map(x => `<div class="alens">${x.n}</div>${qBlock(L.k + x.k, L.q[x.k])}${x.k === 'C' && full ? qBlock(L.k + 'R', RIGHTS[L.k]) : ''}`).join('')}${full ? blockBlock(L.k) : ''}</div>`; }
+    else if (k === 'V') body = `<h2>Value</h2><p class="small" style="margin:-2px 0 6px">Value delivered: what ${pub ? 'the people you serve' : 'clients'} receive. Value realised: what the organisation keeps from it.</p>
         <h3 class="asub">Value delivered</h3>${VD.filter(v => full || v.quick).map(v => qBlock(v.id, pub && v.pub ? v.pub : v.q, v.labels)).join('')}
         <h3 class="asub">Value realised</h3>${VR.filter(v => full || v.quick).map(v => v.dir ? dirBlock(v.id, v.dir) : qBlock(v.id, pub && v.pub ? v.pub : v.q)).join('')}
-        ${full ? blockBlock('V') : ''}
-      </section>
-      ${full ? `<section class="panel apart"><h2><span class="anum">3</span>Readiness</h2><p class="small">How ready you are for what’s coming.</p>${EM.map(e => qBlock(e.id, e.q)).join('')}</section>` : ''}
-      <div class="aact"><button class="btn quiet" id="aEx" type="button">Fill with an example</button><span class="aerr" id="aErr" role="alert"></span><button class="btn solid" id="aLock" type="button">See where to look first</button></div>
+        ${full ? blockBlock('V') : ''}`;
+    else if (k === 'E') body = `<h2>Readiness</h2><p class="small" style="margin:-2px 0 6px">How ready you are for what’s coming.</p>${EM.map(e => qBlock(e.id, e.q)).join('')}`;
+
+    el.innerHTML = `<div class="assess wiz">
+      <p class="eyebrow2">A starting read · where to look first</p><h1>Next Pattern <span class="pk">${TOOL}</span></h1>
+      <nav class="wsteps" aria-label="Sections">${S.map(([sk, n], j) => `<button type="button" data-go="${j}" ${j === i ? 'aria-current="step"' : ''} class="${j < i ? 'done' : ''}"><i>${j === 0 ? '•' : j}</i><span>${n}</span></button>`).join('')}</nav>
+      <p class="wstat">Section ${i + 1} of ${S.length} · <b>${S[i][1]}</b>${i > 0 ? ` · <span id="wDone"></span>` : ''}</p>
+      <section class="panel wpane" id="wPane">${body}</section>
+      <div class="wnav"><button class="btn" type="button" id="wBack" ${i === 0 ? 'hidden' : ''}>‹ Back</button>${i === 0 ? '<button class="btn quiet" id="aEx" type="button">Fill with an example</button>' : ''}<span class="aerr" id="aErr" role="alert"></span>
+        <button class="btn solid" id="wNext" type="button">${last ? 'See where to look first' : i === 0 ? 'Start' : 'Next ›'}</button></div>
     </div>`;
-    // sliders: paint each one, and count it as an answer once it's moved or tapped
+    const done = () => { const ids = secItems(k), d = $('wDone'); if (d) d.textContent = `${ids.filter(id => st.ans[id] != null).length} of ${ids.length} answered`; };
     el.querySelectorAll('.asl').forEach(box => { const id = box.dataset.sl, labels = JSON.parse(box.dataset.labels), r = box.querySelector('input');
-      const take = () => { st.ans[id] = +r.value; save(); sliderState(box, st.ans[id], labels); $('aq-' + id).classList.remove('miss'); prog(); };
+      const take = () => { const v = +r.value; st.ans[id] = v === 0 ? 'dk' : v; save(); sliderState(box, st.ans[id], labels); $('aq-' + id).classList.remove('miss'); done(); };
       sliderState(box, st.ans[id], labels);
       r.addEventListener('input', take); r.addEventListener('change', take);
       r.addEventListener('pointerup', () => { if (box.dataset.set !== '1') take(); });   // a tap on the middle counts too
-      r.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && box.dataset.set !== '1') { e.preventDefault(); take(); } });
-      box.querySelector('.dk').onclick = () => { st.ans[id] = st.ans[id] === 'dk' ? undefined : 'dk'; if (st.ans[id] === undefined) delete st.ans[id]; save(); sliderState(box, st.ans[id], labels); $('aq-' + id).classList.remove('miss'); prog(); }; });
-    const prog = () => { const ids = items(), done = ids.filter(id => st.ans[id] != null).length; $('aprogFill').style.width = (done / ids.length * 100) + '%'; $('aprogTxt').textContent = `${done} of ${ids.length} answered`; };
-    el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { st.ver = b.dataset.ver; save(); form(el); });
-    const prof = () => { st.profile = { name: $('aName').value.trim(), type: $('aType').value, sector: $('aSector').value, size: $('aSize').value, city: $('aCity').value.trim(), region: $('aRegion').value.trim(), role: $('aRole').value }; save(); };
-    ['aName', 'aSector', 'aSize', 'aCity', 'aRegion', 'aRole'].forEach(id => $(id).addEventListener('change', prof));
-    $('aType').addEventListener('change', () => { prof(); form(el); });
-    el.addEventListener('click', e => {
+      r.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && box.dataset.set !== '1') { e.preventDefault(); take(); } }); });
+    el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { prof(); st.ver = b.dataset.ver; save(); form(el); });
+    const prof = () => { if (!$('aType')) return; st.profile = { name: $('aName').value.trim(), type: $('aType').value, sector: $('aSector').value, size: $('aSize').value, city: $('aCity').value.trim(), region: $('aRegion').value.trim(), role: $('aRole').value };
+      st.person = { name: $('pName').value.trim(), email: $('pEmail').value.trim() }; st.keep = $('aKeep').checked; st.hp = ($('aWeb') || {}).value || ''; save(); };
+    if (k === 'start') { ['aName', 'aSector', 'aSize', 'aCity', 'aRegion', 'aRole', 'pName', 'pEmail', 'aKeep'].forEach(id => $(id).addEventListener('change', prof)); $('aType').addEventListener('change', () => { prof(); form(el); }); }
+    el.querySelector('.wpane').addEventListener('click', e => {
       const b = e.target.closest('[data-q]');
       if (b) { const id = b.dataset.q, v = b.dataset.v; st.ans[id] = v === 'dk' ? 'dk' : (isNaN(+v) ? v : +v); save();
-        b.parentElement.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-checked', x === b)); $('aq-' + id).classList.remove('miss'); prog(); return; }
+        b.parentElement.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-checked', x === b)); $('aq-' + id).classList.remove('miss'); done(); return; }
       const c = e.target.closest('[data-b]');
-      if (c) { const k = c.dataset.b, list = st.block[k] || [], i = list.indexOf(c.dataset.c);
-        if (i >= 0) list.splice(i, 1); else { if (list.length >= 2) list.shift(); list.push(c.dataset.c); }
-        st.block[k] = list; save(); c.parentElement.querySelectorAll('[data-b]').forEach(x => x.setAttribute('aria-pressed', list.includes(x.dataset.c))); }
+      if (c) { const bk = c.dataset.b, list = st.block[bk] || [], j = list.indexOf(c.dataset.c);
+        if (j >= 0) list.splice(j, 1); else { if (list.length >= 2) list.shift(); list.push(c.dataset.c); }
+        st.block[bk] = list; save(); c.parentElement.querySelectorAll('[data-b]').forEach(x => x.setAttribute('aria-pressed', list.includes(x.dataset.c))); }
     });
-    $('aEx').onclick = () => { st = JSON.parse(JSON.stringify(EXAMPLE)); st.ver = st.ver || 'full'; save(); form(el); };
-    $('aLock').onclick = () => { prof();
-      const missing = healthIds.filter(id => st.ans[id] == null);
-      if (missing.length > 4) { $('aErr').textContent = `Answer at least 8 of the 12 layer questions (${12 - missing.length} so far).`; missing.forEach(id => $('aq-' + id).classList.add('miss')); $('aq-' + missing[0]).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      $('aErr').textContent = ''; const r = compute(st); store(RKEY, r); location.hash = 'results'; };
-    prog();
+    // a section can't be left with questions unanswered; going back is always free
+    const check = () => { $('aErr').textContent = '';
+      if (k === 'start') { prof(); const bad = [];
+        if (!st.profile.city) bad.push('aCity'); if (!st.profile.region) bad.push('aRegion');
+        if (st.person.email && !validEmail(st.person.email)) bad.push('pEmail');
+        el.querySelectorAll('.fld input').forEach(x => x.classList.toggle('bad', bad.includes(x.id)));
+        if (bad.length) { $('aErr').textContent = bad.includes('pEmail') ? 'Check your email address.' : 'Add your city and your province, state or country.'; $(bad[0]).focus(); return false; }
+        return true; }
+      const miss = secItems(k).filter(id => st.ans[id] == null);
+      miss.forEach(id => $('aq-' + id).classList.add('miss'));
+      if (miss.length) { $('aErr').textContent = miss.length === 1 ? 'One question left. “Don’t know” is an answer too.' : `${miss.length} questions left. “Don’t know” is an answer too.`; $('aq-' + miss[0]).scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
+      return true; };
+    const go = j => { st.step = j; save(); form(el); el.scrollIntoView({ block: 'start' }); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 80) }); };
+    const next = async () => { if (!check()) return;
+      if (i === 0) stat('start'); else stat('reach', i + 1);
+      if (!last) return go(i + 1);
+      const r = compute(st), b = $('wNext'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Saving';
+      stat('done');
+      try { if (window.NPICases) r.saved = await NPICases.submit(r, st, { website: st.hp || '', t: Date.now() - shownAt }); }
+      catch (e) { r.saveError = e.message || 'Your results couldn’t be saved, so there is no link this time.'; }
+      store(RKEY, r); st.step = 0; save(); location.hash = 'results'; };
+    const back = () => { if (i > 0) go(i - 1); };
+    $('wNext').onclick = next; $('wBack').onclick = back;
+    el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const j = +b.dataset.go; if (j <= i) return go(j); if (!check()) return;
+      for (let x = i + 1; x < j; x++) if (secItems(secs()[x][0]).some(id => st.ans[id] == null)) return go(x); go(j); });
+    if ($('aEx')) $('aEx').onclick = () => { const keep = { person: st.person, team: st.team }; st = JSON.parse(JSON.stringify(EXAMPLE)); Object.assign(st, keep); st.step = 0; save(); form(el); };
+    if (!form.swiped || form.swiped !== el) { form.swiped = el; swipe(el, () => $('wNext') && $('wNext').click(), () => $('wBack') && $('wBack').click()); }
+    done();
   }
+  let shownAt = Date.now();
 
-  /* ---------------- results ---------------- */
+  /* ---------------- results: one part at a time on phones, all parts on wider screens ---------------- */
   const LNAME = k => (LAYERS.find(L => L.k === k) || { n: k }).n;
   const lensName = k => LENS.find(x => x.k === k).n;
   const P100 = v => v == null ? null : Math.round(v * 10);            // 0-10 internal scores shown out of 100
   const A100 = v => v == null ? null : Math.round((v - 1) / 4 * 100); // 1-5 answers shown out of 100
-  // a score card: the signal word first, then the likely range; the number is a guide, not a verdict
-  const scoreCard = (title, v, m, sub, note) => { const b = BAND(v / 10), [lo, hi] = range(v, m);
-    return `<div class="kcard"><div class="krow"><b>${title}</b><span class="kind">Indicative</span></div>
-      <div class="klev" style="color:${b.tx}">${LEVEL(v)}<small>about ${v} / 100</small></div>
-      <div class="kbar krange"><u style="left:${lo}%;width:${hi - lo}%;background:${b.c}"></u><i style="left:${v}%;background:${b.tx}"></i></div>
-      <p>Likely between ${lo} and ${hi}. ${sub}</p>${note ? `<p class="kn">${note}</p>` : ''}</div>`; };
-  // the honest line at the top of every results page
-  const HONEST = r => `<div class="ahonest"><b>This is an intake, not an assessment.</b> It reflects ${r.saved && r.saved.count > 1 ? r.saved.count + ' people’s' : 'one person’s'} answers, so every score is indicative: it shows where to look first, not a verdict. Conversations across the three layers, your own data and a session with your team are what make the picture reliable.</div>`;
+  const R = () => window.NPIRubric;
+  // one area's card: its level first, the likely range, the rubric's plain meaning; signs and a question behind "More"
+  const areaCard = (k, title, v, m, extra) => { const b = BAND(v / 10), [lo, hi] = range(v, m), e = R().entry(k, v);
+    return `<div class="kcard acard l${e.level}"><div class="krow"><b>${title}</b><span class="kind">Indicative</span></div>
+      <div class="klev" style="color:${b.tx}">${e.name}<small>about ${v} / 100</small></div>
+      <div class="kbar krange" title="Likely between ${lo} and ${hi}"><u style="left:${lo}%;width:${hi - lo}%;background:${b.c}"></u><i style="left:${v}%;background:${b.tx}"></i></div>
+      <p class="kmean">${esc(e.m)}</p>${extra || ''}
+      <details class="kmore"><summary>More</summary><p class="small" style="margin:6px 0 4px">Likely between ${lo} and ${hi}.</p><b>What you might be seeing</b><ul>${e.s.map(x => `<li>${esc(x)}</li>`).join('')}</ul><b>A question to test it</b><p class="kq">${esc(e.q)}</p></details></div>`; };
+  // the honest line on every results page
+  const HONEST = (r, n) => `<div class="ahonest"><b>This is an intake, not an assessment.</b> It reflects ${n > 1 ? n + ' people’s' : 'one person’s'} answers, so every result is indicative: it shows where to look first, not a verdict. Conversations across the three layers, your own data and a session with your team are what make the picture reliable.</div>`;
+
   function results(el, r, opts = {}) {
     r = r || store(RKEY);
     if (!r) { el.innerHTML = `<div class="empty"><h1 style="font-size:34px">No results yet</h1><p>Take the intake to see where to look first.</p><a class="btn solid" href="#assess">Start the intake</a></div>`; return; }
     if (r.room == null) r.room = 100 - r.load;
     const Z = r.zone ? ZONES[r.zone] : null, P = r.profile || {}, full = r.ver === 'full', pub = P.type && P.type !== 'business', own = !opts.client && !opts.host;
     const meta = [P.sector, P.city && P.region ? P.city + ', ' + P.region : (P.city || P.region), P.role ? 'answered by ' + P.role.toLowerCase() : '', (full ? 'full' : 'quick') + ' intake', r.date].filter(Boolean).map(esc).join(' · ');
-    const gapLine = r.gap && r.gap.g >= 1.5 ? `The biggest gap is on <b>${lensName(r.gap.lens)}</b>: ${LNAME(r.gap.hi)} scores ${Math.round(r.gap.g * 25)} points higher than ${LNAME(r.gap.lo)}.` : 'The three layers are broadly in step with each other.';
-    const cell = v => { const n = A100(v); if (n == null) return `<td class="na">–</td>`; const b = BAND(n / 10); return `<td style="background:${b.top[0]};color:${b.tx}">${n}</td>`; };
+    const gapLine = r.gap && r.gap.g >= 1.5 ? `The biggest gap between layers is on <b>${lensName(r.gap.lens)}</b>: ${LNAME(r.gap.hi)} scores about ${Math.round(r.gap.g * 25)} points higher than ${LNAME(r.gap.lo)}.` : 'The three layers are broadly in step with each other.';
+    const cell = v => { const n = A100(v); if (n == null) return `<td class="na">?</td>`; const b = BAND(n / 10); return `<td style="background:${b.top[0]};color:${b.tx}">${n}</td>`; };
     const cause = r.topCause ? CAUSES.find(c => c[0] === r.topCause)[1] : null;
     let firstAt = null; if (r.topCause) firstAt = Object.entries(r.block || {}).filter(([, l]) => (l || []).includes(r.topCause)).map(([k]) => k)[0];
+    const lowest = ['S', 'T', 'O'].reduce((a, k) => r.L[k] < r.L[a] ? k : a, 'S');
     const firstMove = r.topCause ? `Look first at <b>${esc(cause.toLowerCase())}</b>${firstAt ? ' in <b>' + (firstAt === 'V' ? 'value' : LNAME(firstAt)) + '</b>' : ''}. If it holds up, the move is to ${FIRST[r.topCause]}.`
-      : r.gap && r.gap.g >= 1.5 ? `Look first where the layers part: <b>${lensName(r.gap.lens).toLowerCase()}</b> between ${LNAME(r.gap.hi)} and ${LNAME(r.gap.lo)}.` : 'Look first at what protects the work that’s going well, and at where room could be made before adding anything new.';
-    const val = P100(r.value), room = Math.round(r.room);
-    const saveBox = own ? `<div class="panel asave" id="aSave"></div>` : '';
-    el.innerHTML = `<div class="ares">
-      <div class="rhead"><div><p class="small" style="margin:0 0 8px">${esc(r.name)}${meta ? ' · ' + meta : ''}</p><h1>Where to look first</h1>
-        ${Z ? `<p class="rsug">Your answers suggest <span class="zpill" style="background:${Z.bg};color:${Z.c}">${Z.n}</span> ${esc(Z.head)}</p>` : ''}</div>
-        ${own ? `<div class="rbtns"><a class="btn" href="#assess">Adjust answers</a>${!full ? '<button class="btn" id="goFull" type="button">Take the full intake</button>' : ''}</div>` : ''}</div>
-      ${HONEST(r)}${saveBox}
-      <div class="rgrid">
-        <div class="panel"><h3>Your organisation</h3><p class="small" style="margin-top:-4px">The three layers, and the value they produce: delivered to ${pub ? 'the people you serve' : 'clients'} on the left, realised by the organisation on the right. Indicative, out of 100.</p>
-          <div class="fig rstack"></div>
-          <div class="kpair">${scoreCard(ROOM, room, margin(r), 'Higher is better.', `Organisational load is about ${Math.round(r.load)}, so ${ROOM.toLowerCase()} is about ${room}.`)}${val != null ? scoreCard('Value', val, margin(r, 'value'), 'Higher is better.', `Delivered about ${P100(r.delivered)} and realised about ${P100(r.realised ?? r.delivered)}, weighted 60/40.`) : ''}</div></div>
-        <div class="panel"><h3>Layer by layer</h3><p class="small" style="margin-top:-4px">Each answer, out of 100. Read the colours more than the numbers.</p>
+      : r.gap && r.gap.g >= 1.5 ? `Look first where the layers part: <b>${lensName(r.gap.lens).toLowerCase()}</b> between ${LNAME(r.gap.hi)} and ${LNAME(r.gap.lo)}.`
+        : r.L[lowest] < 6 ? `Look first at the <b>${LNAME(lowest)}</b> layer, where your answers suggest the most room to improve.` : 'Look first at what protects the work that’s going well, and at where room could be made before adding anything new.';
+    const val = P100(r.value), room = Math.round(r.room), pats = R().patterns(r), n = opts.count || 1;
+    const qs = [...new Set([r.gap && r.gap.g >= 1.5 ? `Why does ${LNAME(r.gap.hi)} see ${lensName(r.gap.lens).toLowerCase()} so differently from ${LNAME(r.gap.lo)}?` : null,
+      r.L[lowest] < 8 ? R().entry(lowest, P100(r.L[lowest])).q : null,
+      r.zone === 'stuck' || r.zone === 'breaking' ? 'What did we add this year without taking anything away?' : null,
+      r.story && /leaking|costing more/i.test(r.story[0]) ? 'Where does the extra cost of each new piece of work come from?' : null,
+      'Would someone in another layer answer these questions the same way?'].filter(Boolean))];
+    const parts = [
+      ['The headline', `${Z ? `<div class="zhead z-${r.zone}"><p class="rsug" style="margin:0">Your answers suggest <span class="zpill" style="background:${Z.bg};color:${Z.c}">${Z.n}</span></p><p class="zdesc">${esc(R().ZONES[r.zone])}</p></div>` : ''}
+        <div class="rgrid"><div><div class="fig">${map(r)}</div><p class="small" style="margin:6px 0 0">Value against ${ROOM.toLowerCase()}: better is up and to the right. The shaded area shows how precise ${n > 1 ? 'these answers' : 'one person’s answers'} can be. Below the dashed line, the organisation is carrying more than it can sustain.</p></div>
+        <div class="kstack">${areaCard('R', ROOM, room, margin(r), `<p class="kn">Organisational load is about ${Math.round(r.load)}, so ${ROOM.toLowerCase()} is about ${room}.</p>`)}${val != null ? areaCard('V', 'Value', val, margin(r, 'value')) : ''}</div></div>
+        ${HONEST(r, n)}`],
+      ['Layer by layer', `<div class="rgrid"><div><div class="fig rstack"></div></div><div class="kstack">${LAYERS.map(L => areaCard(L.k, L.n, P100(r.L[L.k]), margin(r))).join('')}</div></div>
+        <div class="pats"><h3>What stands out</h3><p style="margin:0 0 8px">${gapLine}</p>${pats.length ? pats.map(p => `<div class="pat"><b>${esc(p.t)}</b><span>${esc(p.m)}</span></div>`).join('') : ''}</div>
+        <details class="rmore"><summary>See every answer</summary><p class="small">Each answer, out of 100. Read the colours more than the numbers. ? is “Don’t know”.</p>
           <table class="heat"><thead><tr><th></th>${LAYERS.map(L => `<th>${L.n}</th>`).join('')}</tr></thead><tbody>
           ${LENS.map(x => `<tr><th>${x.n}<small>${x.h}</small></th>${LAYERS.map(L => cell(r.lens[L.k][x.k])).join('')}</tr>`).join('')}
           <tr class="tot"><th>Layer</th>${LAYERS.map(L => { const b = BAND(r.L[L.k]); return `<td style="background:${b.top[0]};color:${b.tx}">${P100(r.L[L.k])}</td>`; }).join('')}</tr></tbody></table>
-          <div class="hkey" aria-hidden="true"><span><i style="background:#F8CFC2"></i>Under 40: look here</span><span><i style="background:#F7E8C4"></i>40 to 59: mixed</span><span><i style="background:#D6EDEF"></i>60 and over: working</span></div>
-          <p style="margin:14px 0 0">${gapLine}</p></div>
-      </div>
-      <div class="rgrid" style="margin-top:18px">
-        <div class="panel"><h3>Where you appear to sit</h3><p class="small" style="margin-top:-4px">Value against ${ROOM.toLowerCase()}. Better is up and to the right. The shaded area is how precise one person’s answers can be. Below the rupture line, the organisation is carrying more than it can sustain.</p><div class="fig">${map(r)}</div><p style="margin:8px 0 0"><b>Where to look first.</b> ${firstMove}</p></div>
-        <div class="panel"><h3>Value</h3><p class="small" style="margin-top:-4px">Delivered: what ${pub ? 'the people you serve' : 'clients'} receive. Realised: what the organisation keeps from it.</p>
+          <div class="hkey" aria-hidden="true"><span><i style="background:#F8CFC2"></i>Under 35: costs building up</span><span><i style="background:#F7E8C4"></i>35 to 59: carrying friction</span><span><i style="background:#D6EDEF"></i>60 and over: working well</span></div></details>
+        ${full ? `<div class="pats"><h3>What gets in the way</h3><p class="small" style="margin-top:-4px">Where the friction comes from, layer by layer.</p>
+          <div class="cgrid"><span></span>${BLOCK_AT.map(([, nm]) => `<span class="ch">${nm}</span>`).join('')}
+          ${CAUSES.map(([c, nm]) => `<span class="cn">${nm}</span>${BLOCK_AT.map(([kk]) => `<span class="cc ${(r.block[kk] || []).includes(c) ? 'on' : ''}"></span>`).join('')}`).join('')}</div></div>` : ''}`],
+      ['Value', `<div class="rgrid"><div>${val != null ? areaCard('V', 'Value', val, margin(r, 'value')) : '<p class="small">Not answered.</p>'}</div>
+        <div><p class="small" style="margin:0 0 10px">Delivered: what ${pub ? 'the people you serve' : 'clients'} receive. Realised: what the organisation keeps from it.</p>
           ${r.delivered != null ? `<div class="vbars"><div><span>Delivered</span><div class="kbar"><i style="width:${P100(r.delivered)}%;background:${BAND(r.delivered).c}"></i></div><b>${P100(r.delivered)}</b></div><div><span>Realised</span><div class="kbar"><i style="width:${P100(r.realised ?? r.delivered)}%;background:${BAND(r.realised ?? r.delivered).c}"></i></div><b>${P100(r.realised ?? r.delivered)}</b></div></div>` : ''}
           ${r.story ? `<p style="margin:12px 0 0"><b>${esc(r.story[0])}.</b> ${esc(r.story[1])}</p>` : ''}
-          ${r.conf != null && r.conf <= 2 ? `<p class="anote">The value delivered answers rest mostly on assumption, not evidence. A few real client conversations would test them.</p>` : ''}</div>
-      </div>
-      ${full ? `<div class="rgrid" style="margin-top:18px">
-        <div class="panel"><h3>Readiness</h3><p class="small" style="margin-top:-4px">How ready you are for what’s coming.</p>
-          ${r.stage != null ? `<div class="stages">${STAGES.map((s, i) => `<div class="${i <= r.stage ? 'on' : ''}"><i></i><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>${r.load >= 60 ? `<p class="anote">Readiness is capped here: with this little ${ROOM.toLowerCase()}, there’s no room to act early on what you see.</p>` : ''}` : '<p class="small">Not answered.</p>'}</div>
-        <div class="panel"><h3>What gets in the way</h3><p class="small" style="margin-top:-4px">Where the friction comes from, layer by layer.</p>
-          <div class="cgrid"><span></span>${BLOCK_AT.map(([, n]) => `<span class="ch">${n}</span>`).join('')}
-          ${CAUSES.map(([c, n]) => `<span class="cn">${n}</span>${BLOCK_AT.map(([k]) => `<span class="cc ${(r.block[k] || []).includes(c) ? 'on' : ''}"></span>`).join('')}`).join('')}</div></div>
-      </div>` : own ? `<div class="panel" style="margin-top:18px"><h3>Go further</h3><p style="margin:0 0 12px">The full intake adds decision rights, value detail, readiness, and what gets in the way in each layer. It narrows the range, but it is still one person’s view.</p><button class="btn solid" id="goFull2" type="button">Take the full intake</button></div>` : ''}
-      <div class="panel" style="margin-top:18px"><h3>Questions for your team</h3><ul style="padding-left:1.2em;margin:0">
-        ${r.gap && r.gap.g >= 1.5 ? `<li>Why does ${LNAME(r.gap.hi)} see ${lensName(r.gap.lens).toLowerCase()} so differently from ${LNAME(r.gap.lo)}?</li>` : ''}
-        ${r.zone === 'stuck' || r.zone === 'breaking' ? '<li>What did we add this year without taking anything away?</li>' : ''}
-        ${r.story && /leaking|costing more/i.test(r.story[0]) ? '<li>Where does the extra cost of each new piece of work come from?</li>' : ''}
-        <li>Would someone in another layer answer these questions the same way?</li></ul></div>
-      ${!opts.host ? `<div class="panel adeeper" style="margin-top:18px"><h3>What a deeper look adds</h3><p style="margin:0 0 12px">We talk with people in each layer, look at your own figures and run a session with your team on the canvas. Then we write you a readout of what we found, set against this intake.</p><a class="btn solid" href="#talk">Talk it through with us</a></div>` : ''}
-      <p class="small" style="margin-top:16px">Draft scoring v0.3. The thresholds will be calibrated against our own case work.</p></div>`;
+          ${r.conf != null && r.conf <= 2 ? `<p class="anote">The value delivered answers rest mostly on assumption, not evidence. A few real conversations with ${pub ? 'the people you serve' : 'clients'} would test them.</p>` : ''}</div></div>`],
+      ['Where to look first', `<p class="rfirst">${firstMove}</p>
+        <div class="rgrid"><div><h3>Questions for your team</h3><ul class="rqs">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>
+        ${full ? `<div><h3>Readiness</h3><p class="small" style="margin-top:-4px">How ready you are for what’s coming.</p>
+          ${r.stage != null ? `<div class="stages">${STAGES.map((s, j) => `<div class="${j <= r.stage ? 'on' : ''}"><i></i><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>${r.load >= 60 ? `<p class="anote">Readiness is held back here: with this little ${ROOM.toLowerCase()}, there’s no room to act early on what you see.</p>` : ''}` : '<p class="small">Not answered.</p>'}</div>`
+          : own ? `<div><h3>Go further</h3><p style="margin:0 0 12px">The full intake adds decision rights, value detail, readiness, and what gets in the way in each layer. It narrows the range, but it is still one person’s view.</p><button class="btn" data-full type="button">Take the full intake</button></div>` : ''}</div>`]
+    ];
+    if (own) parts.push(['Keep this and next step', `<div class="rgrid"><div class="rkeep"></div><div class="rtalk"><h3>Want someone to help you understand this?</h3><p style="margin:0 0 14px">We can walk through it with you, look deeper with your team and tell you what we see. No pitch: just a conversation.</p><a class="btn solid" href="#talk">Talk to us</a>
+        <div class="rbtns" style="margin-top:18px"><a class="btn quiet" href="#assess">Adjust answers</a>${!full ? '<button class="btn quiet" data-full type="button">Take the full intake</button>' : ''}</div></div></div>`]);
+    el.innerHTML = `<div class="ares">
+      <div class="rhead"><div><p class="small" style="margin:0 0 8px">${esc(r.name)}${meta ? ' · ' + meta : ''}</p><h1>${opts.host || opts.client ? 'The intake' : 'Where to look first'}</h1></div>
+        ${r.saved && r.saved.code ? `<p class="rcode">Intake code <b>${esc(r.saved.code)}</b></p>` : ''}</div>
+      <nav class="rnav" aria-label="Parts">${parts.map(([t], j) => `<button type="button" data-part="${j}" aria-label="Part ${j + 1}: ${esc(t)}" ${j === 0 ? 'aria-current="true"' : ''}></button>`).join('')}<span class="rnav-t"></span></nav>
+      <div class="rparts">${parts.map(([t, h], j) => `<section class="rpart panel${j === 0 ? ' on' : ''}" data-p="${j}"><h2 class="rph"><span>${j + 1}</span>${esc(t)}</h2>${h}</section>`).join('')}</div>
+      <div class="rpnav"><button class="btn" type="button" data-step="-1">‹ Back</button><span class="small rpn"></span><button class="btn solid" type="button" data-step="1">Next ›</button></div>
+      <p class="small" style="margin-top:16px">Draft scoring v0.4. Indicative only; the thresholds will be calibrated against our own case work.</p></div>`;
     stack(el.querySelector('.rstack'), r, { ring: true, top: 'none', pct: true });
-    const goF = () => { st.ver = 'full'; save(); location.hash = 'assess'; };
-    if ($('goFull')) $('goFull').onclick = goF; if ($('goFull2')) $('goFull2').onclick = goF;
-    if (own && window.NPICases) NPICases.saveBox($('aSave'), r, st, x => store(RKEY, x));
+    let cur = 0; const ps = el.querySelectorAll('.rpart'), N = ps.length;
+    const show = j => { cur = Math.max(0, Math.min(N - 1, j)); ps.forEach((p, x) => p.classList.toggle('on', x === cur));
+      el.querySelectorAll('[data-part]').forEach((b, x) => b.toggleAttribute('aria-current', x === cur));
+      el.querySelector('.rnav-t').textContent = `Part ${cur + 1} of ${N} · ${parts[cur][0]}`; el.querySelector('.rpn').textContent = `${cur + 1} of ${N}`;
+      el.querySelector('[data-step="-1"]').disabled = cur === 0; const nx = el.querySelector('[data-step="1"]'); nx.disabled = cur === N - 1; };
+    const toTop = () => { const box = el.querySelector('.rparts'), nav = el.querySelector('.rnav'); if (!box) return;
+      const y = box.getBoundingClientRect().top + scrollY - (nav ? nav.offsetHeight : 0) - 12; if (scrollY > y) scrollTo({ top: y }); };
+    el.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { show(+b.dataset.part); toTop(); });
+    el.querySelectorAll('.rpnav [data-step]').forEach(b => b.onclick = () => { show(cur + +b.dataset.step); toTop(); });
+    swipe(el.querySelector('.rparts'), () => { if (cur < N - 1) { show(cur + 1); toTop(); } }, () => { if (cur > 0) { show(cur - 1); toTop(); } });
+    show(0);
+    const goF = () => { st.ver = 'full'; st.step = 0; save(); location.hash = 'assess'; };
+    el.querySelectorAll('[data-full]').forEach(b => b.onclick = goF);
+    if (own && window.NPICases) NPICases.keepBox(el.querySelector('.rkeep'), r, x => store(RKEY, x));
   }
 
   /* ---------------- samples, Studio tab, home ---------------- */
@@ -406,8 +486,8 @@
   SAMPLES.forEach((x, i) => x.date = ['2026-11-28', '2026-11-19', '2026-11-07'][i]);
   const HERO = mk('Sample', { type: 'business' }, [[5, 5, 4, 4], [3, 4, 3, 3], [3, 3, 2, 3]], { vd1: 4, vd2: 5, vd3: 4, vd4: 4, vr2: 'held', vr3: 'same', vr4: 3, vr5: 3, vr6: 4, vr7: 3 }, {}, 'full');
 
-  // a level (1 Low to 4 Strong) from a score out of 100, used to compare the intake with the host's own read
-  const levelOf = v => v == null ? null : v < 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : 4;
-  window.NPIAssess = { last: () => store(RKEY), form, results, hero: el => stack(el, HERO, { ring: true, top: 'none', pct: true }), stack, compute, margin, range, LEVEL, levelOf, P100,
-    LAYERS, LENS, CAUSES, ZONES, ROOM, TOOL, SAMPLES, EXAMPLE, mk, get state() { return st; } };
+  // a level (1 Costs building up to 4 Flowing) from a score out of 100, used to compare the intake with the host's own read
+  const levelOf = v => v == null ? null : window.NPIRubric.level(v);
+  window.NPIAssess = { last: () => store(RKEY), keepLast: r => store(RKEY, r), setTeam(t) { st.team = t; st.step = 0; save(); }, form, results, swipe, hero: el => stack(el, HERO, { ring: true, top: 'none', pct: true }), stack, compute, margin, range, LEVEL, levelOf, P100,
+    LAYERS, LENS, CAUSES, ZONES, ROOM, TOOL, SAMPLES, EXAMPLE, mk, BLURB, get state() { return st; } };
 })();

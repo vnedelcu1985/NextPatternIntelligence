@@ -1,7 +1,9 @@
 <?php
 // A client's private link (#r-<token>). No sign-in: the long random token is the key, and it stops working after its date.
 // GET ?t=  -> {until, keep, org, intakes[], readout, publishedAt, judgement, walls[]}
-// PATCH ?t= {keep}  the client changes their consent while the link works
+// PATCH ?t= {keep}   the client changes their consent while the link works
+// PATCH ?t= {email}  adds an email to an intake: the link then works for 5 days from the intake, and a copy is emailed
+// An intake's own link works until link_until (5 days with an email, 1 without); a case file's link until access_until.
 require __DIR__ . '/lib.php';
 if (!rate_ok('client', 120, 10)) fail('Too many requests. Try again in a few minutes.', 429);
 $t = preg_replace('/[^a-z0-9]/', '', strtolower((string)($_GET['t'] ?? '')));
@@ -11,9 +13,19 @@ $c = null;
 if ($i && $i['case_id']) { $st = db()->prepare('SELECT * FROM case_files WHERE id = ?'); $st->execute([$i['case_id']]); $c = $st->fetch() ?: null; }
 if (!$i) { $st = db()->prepare('SELECT * FROM case_files WHERE token = ?'); $st->execute([$t]); $c = $st->fetch() ?: null; }
 if (!$i && !$c) fail('This link was not found. It may have ended.', 404);
-$until = max($i['expires_at'] ?? '', $c['access_until'] ?? '');
+$until = max($i ? ($i['link_until'] ?? $i['expires_at']) : '', $c['access_until'] ?? '');
 if ($until === '' || $until < utc()) fail('This link has ended.', 410);
 $m = $_SERVER['REQUEST_METHOD'];
+if ($m === 'PATCH' && array_key_exists('email', body())) {
+  if (!$i) fail('Only an intake link can take an email', 400);
+  $email = str((string)body()['email'], 160); if (!valid_email($email)) fail('Check your email address.');
+  if (!rate_ok('addmail', 5, 60)) fail('Too many tries. Try again later.', 429);
+  $five = gmdate('Y-m-d H:i:s', strtotime($i['created_at'] . ' UTC') + 5 * 86400); $newUntil = max((string)$i['link_until'], $five);
+  db()->prepare('UPDATE intakes SET email = ?, link_until = ? WHERE id = ?')->execute([$email, $newUntil, $i['id']]);
+  $st = db()->prepare('SELECT COUNT(*) FROM intakes WHERE email = ? AND created_at > ?'); $st->execute([$email, utc(-86400)]);
+  $sent = (int)$st->fetchColumn() <= 3 ? mail_thanks($email, (string)$i['person_name'], (string)$i['code'], $t, $newUntil) : false;
+  out(['ok' => true, 'linkUntil' => iso($newUntil), 'emailed' => $sent]);
+}
 if ($m === 'PATCH') {
   $keep = !empty(body()['keep']) ? 1 : 0;
   if ($i) db()->prepare('UPDATE intakes SET keep_copy = ? WHERE id = ?')->execute([$keep, $i['id']]);

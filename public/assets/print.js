@@ -1,5 +1,5 @@
 /* Next Pattern Intelligence · printing a wall or a canvas.
-   NPIPrint.wall(canvas, notes, { moves, title })
+   NPIPrint.wall(canvas, notes, { moves, marks, title })
    Page 1: the whole board on one landscape page, with the question, the date, the fields and the colour key.
    Next pages: every note as text, grouped by field (or by theme), then the AI themes and synthesis if they exist.
    Uses the browser's print dialog: choose Letter or 11 × 17 (tabloid), or "Save as PDF". Names are never printed. */
@@ -45,6 +45,8 @@
     document.body.appendChild(root); document.body.classList.add('printing');
     board = NPIBoard.create(root.querySelector('.pboard'), { noteHTML: n => `<div class="note ${COLS.includes(n.colour) ? n.colour : 'c1'}" data-k="${esc(n.key)}">${esc(n.text)}</div>`, movable: () => false });
     board.render({ notes: live, moves: o.moves || {}, template: zones ? T : null, step: null, seed: c.id || 'print', themes: !zones && c.mode === 'grouped' && themes ? themes : null });
+    // drawings, text and arrows from the board (assets/marks.js), when shown
+    if (o.marks && o.marks.length && window.NPIMarks) { const svg = root.querySelector('.nb-marks'), z = board.size(); svg.setAttribute('width', z.w); svg.setAttribute('height', z.h); svg.setAttribute('viewBox', `0 0 ${z.w} ${z.h}`); svg.innerHTML = NPIMarks.draw(o.marks, k => board.notePos(k)); }
     // a transformed board still counts at full size when Chrome lays out a print, and the page shrinks to fit it.
     // So for print, the board's fitted scale becomes a zoom, which takes the board's real size.
     const toZoom = () => { const w = root.querySelector('.nb-world'), m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)\s*scale\(([\d.]+)\)/.exec(w.style.transform || '');

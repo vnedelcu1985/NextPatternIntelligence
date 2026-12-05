@@ -1,5 +1,5 @@
 <?php
-// Let's talk: the contact form. POST {name, email, org?, role?, phone?, reason, message, link?, website (must stay empty), t (ms on the page)}
+// Let's talk: the contact form. POST {name, email, org?, role?, phone?, reason, message, link?, code? (NPI-I-12345), website (must stay empty), t (ms on the page)}
 // Each message is kept in contact_messages and emailed to hello@nextpatternintelligence.com (config 'contact_to').
 // Sending: SMTP when config 'smtp' has a host, user and password (a real mailbox); otherwise PHP mail(), which works on SiteGround.
 require __DIR__ . '/lib.php';
@@ -14,6 +14,7 @@ $one = fn($v, $m) => str(preg_replace('/[\r\n\t]+/', ' ', strip_tags((string)$v)
 $name = $one($b['name'] ?? '', 80); $email = $one($b['email'] ?? '', 160); $org = $one($b['org'] ?? '', 120); $role = $one($b['role'] ?? '', 80); $phone = $one($b['phone'] ?? '', 40);
 $reason = in_array($b['reason'] ?? '', REASONS, true) ? $b['reason'] : '';
 $msg = str(strip_tags(str_replace("\r", '', (string)($b['message'] ?? ''))), 3000);
+$code = preg_match('/^NPI-I-\d{5,6}$/', (string)($b['code'] ?? '')) ? (string)$b['code'] : '';
 $link = preg_match('~^https?://[^\s"<>]{1,200}#r-[a-z0-9]{12,40}$~', (string)($b['link'] ?? '')) ? (string)$b['link'] : '';
 $err = [];
 if ($name === '') $err['name'] = 'Tell us your name.';
@@ -22,11 +23,11 @@ if ($reason === '') $err['reason'] = 'Choose what brings you here.';
 if (mb_strlen($msg) < 10) $err['message'] = 'Tell us a little more (at least a sentence).';
 if ($err) out(['error' => 'Please check the form.', 'fields' => $err], 400);
 db()->prepare('INSERT INTO contact_messages (name, email, org, role, phone, reason, message, intake_link, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-  ->execute([$name, $email, $org, $role, $phone, $reason, $msg, $link, hash('sha256', $_SERVER['REMOTE_ADDR'] ?? ''), utc()]);
+  ->execute([$name, $email, $org, $role, $phone, $reason, $code !== '' ? "Intake code: $code\n\n$msg" : $msg, $link, hash('sha256', $_SERVER['REMOTE_ADDR'] ?? ''), utc()]);
 $to = $CFG['contact_to'] ?? 'hello@nextpatternintelligence.com';
 $text = "New message from the Next Pattern Intelligence site\n\n"
   . "Name: $name\nEmail: $email\n" . ($org !== '' ? "Organisation: $org\n" : '') . ($role !== '' ? "Role: $role\n" : '') . ($phone !== '' ? "Phone: $phone\n" : '')
-  . "What brings them here: $reason\n" . ($link !== '' ? "Their intake (private link): $link\n" : '') . "\n$msg\n";
+  . "What brings them here: $reason\n" . ($code !== '' ? "Intake code: $code (search for it in Next Pattern Studio → Intakes)\n" : '') . ($link !== '' ? "Their intake (private link): $link\n" : '') . "\n$msg\n";
 $subject = 'Let’s talk: ' . $reason . ' (' . $name . ')';
 $sent = false;
 try {

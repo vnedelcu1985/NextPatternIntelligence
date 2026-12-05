@@ -1,13 +1,19 @@
 <?php
 // Case files (hosts only): one per organisation. Notes are in case_notes.php, the AI draft in case_ai.php.
-// GET list · GET ?id= {case, notes, intakes} · POST {org, profile, intakeId?} · DELETE ?id=
-// PATCH ?id= {org?, profile?, judgement?, walls?, draft?, keep?}  or  {action: publish|unpublish|extend|end|anonymise|delete}
+// GET list · GET ?hosts=1 {hosts, me} · GET ?id= {case, notes, intakes} · POST {org, profile, intakeId?} · DELETE ?id=
+// PATCH ?id= {org?, profile?, judgement?, walls?, draft?, keep?, owner?}  or  {action: publish|unpublish|extend|end|anonymise|delete|team|teamoff}
+// Owner: who leads the case. Both hosts keep the same access to every case file; ownership is a label, not a lock.
+// Team intake link (#team-<token>): every intake made with it lands in this case file.
 require __DIR__ . '/lib.php';
 require_host();
 $m = $_SERVER['REQUEST_METHOD']; $id = (int)($_GET['id'] ?? 0);
 function get_case(int $id): array { $st = db()->prepare('SELECT * FROM case_files WHERE id = ?'); $st->execute([$id]); $c = $st->fetch(); if (!$c) fail('Case file not found', 404); return $c; }
 function delete_case(int $id): void { db()->prepare('DELETE FROM case_files WHERE id = ?')->execute([$id]); } // intakes, notes and AI runs go with it
 
+if ($m === 'GET' && isset($_GET['hosts'])) {
+  $rows = db()->query('SELECT id, name FROM studio_users WHERE is_active = 1 ORDER BY name')->fetchAll();
+  out(['hosts' => array_map(fn($r) => ['id' => (string)$r['id'], 'name' => $r['name']], $rows), 'me' => (string)host()['id']]);
+}
 if ($m === 'GET' && !$id) {
   $rows = db()->query('SELECT c.*, (SELECT COUNT(*) FROM intakes i WHERE i.case_id = c.id) AS n_intakes, (SELECT COUNT(*) FROM case_notes n WHERE n.case_id = c.id) AS n_notes FROM case_files c ORDER BY c.created_at DESC LIMIT 500')->fetchAll();
   out(['cases' => array_map(fn($c) => case_out($c) + ['intakes' => (int)$c['n_intakes'], 'notes' => (int)$c['n_notes']], $rows)]);
@@ -21,8 +27,8 @@ if ($m === 'GET') {
 }
 if ($m === 'POST') {
   $b = body();
-  db()->prepare("INSERT INTO case_files (token, org, profile_json, status, judgement_json, walls_json, created_by, created_at) VALUES (?, ?, ?, 'open', '{}', '[]', ?, ?)")
-    ->execute([rid(24), str($b['org'] ?? '', 120), jenc(clean_profile($b['profile'] ?? [])), host()['id'], utc()]);
+  db()->prepare("INSERT INTO case_files (token, org, profile_json, status, judgement_json, walls_json, created_by, owner_id, created_at) VALUES (?, ?, ?, 'open', '{}', '[]', ?, ?, ?)")
+    ->execute([rid(24), str($b['org'] ?? '', 120), jenc(clean_profile($b['profile'] ?? [])), host()['id'], host()['id'], utc()]);
   $new = (int)db()->lastInsertId();
   if (!empty($b['intakeId'])) db()->prepare('UPDATE intakes SET case_id = ? WHERE id = ? AND case_id IS NULL')->execute([$new, (int)$b['intakeId']]);
   out(['id' => (string)$new]);
@@ -45,9 +51,11 @@ if ($a) {
   elseif ($a === 'anonymise') {
     if (!$c['keep_copy']) fail('Only with the client’s agreement', 409);
     $P = jdec($c['profile_json'], []); $P['city'] = '';
-    db()->prepare("UPDATE case_files SET org = '', profile_json = ?, token = NULL, access_until = NULL, status = 'closed' WHERE id = ?")->execute([jenc($P), $id]);
-    db()->prepare("UPDATE intakes SET profile_json = JSON_SET(profile_json, '$.name', '', '$.city', ''), token = NULL, anonymised = 1 WHERE case_id = ?")->execute([$id]);
+    db()->prepare("UPDATE case_files SET org = '', profile_json = ?, token = NULL, team_token = NULL, access_until = NULL, status = 'closed' WHERE id = ?")->execute([jenc($P), $id]);
+    db()->prepare("UPDATE intakes SET profile_json = JSON_SET(profile_json, '$.name', '', '$.city', ''), person_name = '', email = '', token = NULL, anonymised = 1 WHERE case_id = ?")->execute([$id]);
   } elseif ($a === 'delete') delete_case($id);
+  elseif ($a === 'team') { if (!$c['team_token']) db()->prepare('UPDATE case_files SET team_token = ? WHERE id = ?')->execute([rid(24), $id]); }
+  elseif ($a === 'teamoff') db()->prepare('UPDATE case_files SET team_token = NULL WHERE id = ?')->execute([$id]);
   else fail('Unknown action');
   out(['ok' => true]);
 }
@@ -55,6 +63,8 @@ $set = []; $val = [];
 if (array_key_exists('org', $b)) { $set[] = 'org = ?'; $val[] = str($b['org'], 120); }
 if (array_key_exists('profile', $b)) { $set[] = 'profile_json = ?'; $val[] = jenc(clean_profile($b['profile'])); }
 if (array_key_exists('keep', $b)) { $set[] = 'keep_copy = ?'; $val[] = !empty($b['keep']) ? 1 : 0; }
+if (array_key_exists('owner', $b)) { $o = (int)$b['owner']; $st = db()->prepare('SELECT 1 FROM studio_users WHERE id = ? AND is_active = 1'); $st->execute([$o]);
+  if (!$st->fetch()) fail('That host was not found'); $set[] = 'owner_id = ?'; $val[] = $o; }
 if (array_key_exists('judgement', $b)) { $j = [];
   foreach ((array)$b['judgement'] as $k => $v) if (in_array($k, ['S', 'T', 'O', 'V', 'R'], true) && is_int($v) && $v >= 1 && $v <= 4) $j[$k] = $v;
   $set[] = 'judgement_json = ?'; $val[] = jenc($j ?: new stdClass()); }

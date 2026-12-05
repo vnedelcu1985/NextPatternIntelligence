@@ -25,7 +25,7 @@
     shownAt = Date.now();
     const r = window.NPIAssess && NPIAssess.last && NPIAssess.last();
     const link = r && r.saved && r.saved.token ? (CFG.publicUrl || location.href.split('#')[0]) + '#r-' + r.saved.token : '';
-    const live = !!CFG.api;
+    const live = !!CFG.api, code = r && r.saved && r.saved.code ? r.saved.code : '', pe = (window.NPIAssess && NPIAssess.state && NPIAssess.state.person) || {};
     el.innerHTML = `<div class="talk">
       <div class="tleft">
         <h1>Let’s <span class="pk">talk</span>.</h1>
@@ -40,11 +40,12 @@
         <form id="tForm" novalidate>
           <div class="thp" aria-hidden="true"><label for="tWeb">Company website</label><input id="tWeb" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="tgrid">
-            <div class="fld"><label for="tName">Your name</label><input id="tName" autocomplete="name" maxlength="80" required><span class="terr" id="eName"></span></div>
-            <div class="fld"><label for="tEmail">Email</label><input id="tEmail" type="email" autocomplete="email" maxlength="160" required><span class="terr" id="eEmail"></span></div>
+            <div class="fld"><label for="tName">Your name</label><input id="tName" autocomplete="name" maxlength="80" required value="${esc(pe.name || '')}"><span class="terr" id="eName"></span></div>
+            <div class="fld"><label for="tEmail">Email</label><input id="tEmail" type="email" autocomplete="email" maxlength="160" required value="${esc(pe.email || '')}"><span class="terr" id="eEmail"></span></div>
             <div class="fld"><label for="tOrg">Organisation <small>(optional)</small></label><input id="tOrg" autocomplete="organization" maxlength="120"></div>
             <div class="fld"><label for="tRole">Role or title <small>(optional)</small></label><input id="tRole" autocomplete="organization-title" maxlength="80"></div>
             <div class="fld"><label for="tPhone">Phone <small>(optional)</small></label><input id="tPhone" type="tel" autocomplete="tel" maxlength="40"></div>
+            <div class="fld"><label for="tCode">Intake code <small>(if you have one)</small></label><input id="tCode" maxlength="12" placeholder="NPI-I-48217" value="${esc(code)}" autocapitalize="characters" spellcheck="false"></div>
             <div class="fld"><label for="tReason">What brings you here?</label><select id="tReason" required><option value="">Choose one</option>${REASONS.map(x => `<option ${r && r.saved && x === REASONS[0] ? 'selected' : ''}>${x}</option>`).join('')}</select><span class="terr" id="eReason"></span></div>
           </div>
           <div class="fld" style="margin-top:12px"><label for="tMsg">What’s on your mind?</label><textarea id="tMsg" rows="5" maxlength="3000" required></textarea><span class="small" id="tHint"></span><span class="terr" id="eMessage"></span></div>
@@ -60,17 +61,18 @@
     $('tForm').onsubmit = async e => {
       e.preventDefault();
       const d = { name: $('tName').value.trim(), email: $('tEmail').value.trim(), org: $('tOrg').value.trim(), role: $('tRole').value.trim(), phone: $('tPhone').value.trim(),
-        reason: $('tReason').value, message: $('tMsg').value.trim(), link: link && $('tLink') && $('tLink').checked ? link : '', website: $('tWeb').value, t: Date.now() - shownAt };
+        reason: $('tReason').value, message: $('tMsg').value.trim(), link: link && $('tLink') && $('tLink').checked ? link : '', code: (v => /^NPI-?I-?\d{5}$/.test(v) ? 'NPI-I-' + v.slice(-5) : '')($('tCode').value.trim().toUpperCase().replace(/\s+/g, '')), website: $('tWeb').value, t: Date.now() - shownAt };
       const errs = {};
       if (!d.name) errs.name = 'Tell us your name.';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) errs.email = 'Check your email address.';
       if (!d.reason) errs.reason = 'Choose what brings you here.';
+      if ($('tCode').value.trim() && !d.code) { $('tErr').textContent = 'Check the intake code: it looks like NPI-I-48217.'; return; }
       if (d.message.length < 10) errs.message = 'Tell us a little more (at least a sentence).';
       ['name', 'email', 'reason', 'message'].forEach(k => { $('e' + k[0].toUpperCase() + k.slice(1)).textContent = errs[k] || ''; });
       $('tErr').textContent = '';
       if (Object.keys(errs).length) { const f = Object.keys(errs)[0]; ({ name: $('tName'), email: $('tEmail'), reason: $('tReason'), message: $('tMsg') })[f].focus(); return; }
       if (!live) {
-        const body = `${d.message}\n\n${d.name}${d.role ? ', ' + d.role : ''}${d.org ? ', ' + d.org : ''}${d.phone ? '\n' + d.phone : ''}${d.link ? '\n\nMy intake: ' + d.link : ''}`;
+        const body = `${d.message}\n\n${d.name}${d.role ? ', ' + d.role : ''}${d.org ? ', ' + d.org : ''}${d.phone ? '\n' + d.phone : ''}${d.code ? '\n\nIntake code: ' + d.code : ''}${d.link ? '\n\nMy intake: ' + d.link : ''}`;
         location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Let’s talk: ' + d.reason)}&body=${encodeURIComponent(body)}`; return;
       }
       const b = $('tSend'); b.disabled = true; b.textContent = 'Sending…';

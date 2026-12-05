@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS postit_ai_runs (
 CREATE TABLE IF NOT EXISTS case_files (
   id             INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   token          CHAR(24)     NULL UNIQUE,                      -- the client's private link (#r-<token>); NULL once closed
+  team_token     CHAR(24)     NULL UNIQUE,                      -- team intake link (#team-<token>); intakes made with it join this case
   org            VARCHAR(120) NOT NULL DEFAULT '',              -- emptied when the case is anonymised
   profile_json   JSON         NOT NULL,                         -- type, sector, size, city, region
   status         ENUM('open','closed') NOT NULL DEFAULT 'open',
@@ -93,6 +94,7 @@ CREATE TABLE IF NOT EXISTS case_files (
   published_at   DATETIME     NULL,
   access_until   DATETIME     NULL,                             -- the client link works until then (UTC)
   created_by     INT UNSIGNED NULL,
+  owner_id       INT UNSIGNED NULL,                             -- the host who leads it (a label: both hosts see everything)
   created_at     DATETIME     NOT NULL,                         -- UTC
   updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_case_user FOREIGN KEY (created_by) REFERENCES studio_users(id) ON DELETE SET NULL
@@ -102,17 +104,23 @@ CREATE TABLE IF NOT EXISTS case_files (
 CREATE TABLE IF NOT EXISTS intakes (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   token         CHAR(24)     NULL UNIQUE,                       -- their private link; NULL once anonymised
+  code          VARCHAR(12)  NULL UNIQUE,                       -- NPI-I-12345: a reference to quote, never a key
   case_id       INT UNSIGNED NULL,
+  team          TINYINT(1)   NOT NULL DEFAULT 0,                -- came in through a case file's team intake link
   version       ENUM('quick','full') NOT NULL,
   profile_json  JSON         NOT NULL,                          -- name, type, sector, size, city, region, role
   answers_json  JSON         NOT NULL,
   block_json    JSON         NOT NULL,                          -- what gets in the way, per layer
+  person_name   VARCHAR(80)  NOT NULL DEFAULT '',               -- never sent to AI; emptied when anonymised
+  email         VARCHAR(160) NOT NULL DEFAULT '',               -- for the thank-you email; emptied when anonymised
   keep_copy     TINYINT(1)   NOT NULL DEFAULT 0,                -- agreed to an anonymised copy after 30 days
   anonymised    TINYINT(1)   NOT NULL DEFAULT 0,
   ip_hash       CHAR(64)     NOT NULL,
   created_at    DATETIME     NOT NULL,                          -- UTC
-  expires_at    DATETIME     NOT NULL,                          -- UTC; outside a case: deleted or anonymised after this
+  expires_at    DATETIME     NOT NULL,                          -- UTC; 30 days: outside a case, deleted or anonymised after this
+  link_until    DATETIME     NULL,                              -- UTC; their private link works until then (5 days with an email, 1 without)
   KEY idx_case (case_id),
+  KEY ix_intake_email (email),
   KEY idx_expiry (case_id, expires_at),
   CONSTRAINT fk_intake_case FOREIGN KEY (case_id) REFERENCES case_files(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -170,4 +178,33 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   ip_hash      CHAR(64)     NOT NULL,
   created_at   DATETIME     NOT NULL,                         -- UTC
   KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Added 7 December 2026 (see migrate-2026-12-07.sql)
+CREATE TABLE IF NOT EXISTS postit_marks (
+  id          VARCHAR(24)  NOT NULL,                       -- made in the browser
+  canvas_id   VARCHAR(24)  NOT NULL,
+  mark_json   JSON         NOT NULL,                       -- kind, colour, points / text / arrow ends
+  device_hash CHAR(64)     NOT NULL,                       -- who drew it: people may change only their own
+  created_at  DATETIME     NOT NULL,
+  updated_at  DATETIME     NOT NULL,
+  PRIMARY KEY (canvas_id, id),
+  CONSTRAINT fk_marks_canvas FOREIGN KEY (canvas_id) REFERENCES postit_canvases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS canvas_templates (
+  id          VARCHAR(24)  NOT NULL PRIMARY KEY,
+  def_json    JSON         NOT NULL,                       -- name, about, grid, fields, colour key, mode, public
+  created_by  INT UNSIGNED NULL,
+  created_at  DATETIME     NOT NULL,
+  updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS intake_stats (
+  day  DATE        NOT NULL,
+  ev   VARCHAR(8)  NOT NULL,                               -- start, reach, done
+  ver  VARCHAR(5)  NOT NULL,                               -- quick, full
+  x    TINYINT     NOT NULL DEFAULT 0,                     -- the section reached
+  n    INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, ev, ver, x)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

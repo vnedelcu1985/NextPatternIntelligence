@@ -35,11 +35,11 @@ if ($m === 'PATCH' && $id) {
   if (array_key_exists('code', body()) && empty($c['code'])) db()->prepare('UPDATE postit_canvases SET code = ? WHERE id = ?')->execute([new_code(), $id]);   // walls from before short codes
   foreach (body() as $k => $v) {
     switch ($k) {
-      case 'open': case 'showTakeaways': case 'allowMove': $c[$k] = (bool)$v; break;
+      case 'open': case 'showTakeaways': case 'allowMove': case 'marking': $c[$k] = (bool)$v; break;
       case 'moderate': $c[$k] = $v === null ? null : (bool)$v; break;
       case 'expiresAt': $c[$k] = $v === null ? null : gmdate('Y-m-d\\TH:i:s\\Z', max(time(), min(time() + 400 * 86400, (int)strtotime((string)$v)))); break;
       case 'step': $c[$k] = max(0, min(50, (int)$v)); break;
-      case 'visibility': $c[$k] = $v === 'public' ? 'public' : 'private'; break;
+      case 'visibility': $c[$k] = $v === 'public' ? 'public' : 'private'; if ($c[$k] === 'public') $c['marking'] = false; break;
       case 'mode': $c[$k] = $v === 'grouped' ? 'grouped' : 'free'; break;
       case 'hidden': $c[$k] = array_values(array_map('strval', (array)$v)); break;
       case 'layout': $c[$k] = is_array($v) ? $v : new stdClass(); break;
