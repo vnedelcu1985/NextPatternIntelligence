@@ -220,7 +220,7 @@ If there is little evidence for a layer, say so in "read" and set its confidence
   async function client(el, token) {
     el.innerHTML = '<p class="small" style="padding:40px 0">Opening your link…</p>';
     let d; try { d = await db().client(token); } catch (e) {
-      el.innerHTML = `<div class="empty"><h1 style="font-size:34px">${esc(e.message || 'This link has ended')}</h1><p>Private links work for 30 days. If you need it back, get in touch.</p><a class="btn solid" href="https://www.nextpatternintel.com/lets-talk">Let’s talk</a> <a class="btn" href="#assess">Take the intake again</a></div>`; return; }
+      el.innerHTML = `<div class="empty"><h1 style="font-size:34px">${esc(e.message || 'This link has ended')}</h1><p>Private links work for 30 days. If you need it back, get in touch.</p><a class="btn solid" href="#talk">Let’s talk</a> <a class="btn" href="#assess">Take the intake again</a></div>`; return; }
     const rs = d.intakes.map(resultOf);
     el.innerHTML = `<div class="cview"><p class="eyebrow2">Private link · until ${fmt(d.until)}</p><h1 style="font-size:clamp(30px,4vw,44px);margin:4px 0 14px">${esc(d.org || 'Your organisation')}</h1>
       ${d.readout ? readoutHTML(d.readout, d.judgement, rs, d.publishedAt) : ''}
@@ -375,7 +375,7 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     if (!PI || !PI.main) { box.innerHTML = '<p class="small">Walls aren’t available here.</p>'; return; }
     let un = null; un = PI.main.watchCanvases(all => { if (un) { un(); un = null; } else setTimeout(() => un && un(), 0);
       const mine = all.filter(w => ids.includes(w.id)), rest = all.filter(w => !ids.includes(w.id));
-      box.innerHTML = `${mine.length ? mine.map(w => `<p class="crow"><span><b>${esc(w.question)}</b><br><span class="small">${esc(w.code || '')}${w.label ? ' · ' + esc(w.label) : ''}</span></span>${c.status === 'closed' ? '' : `<button type="button" class="linkb" data-wu="${esc(w.id)}">Take out</button>`}</p>`).join('') : '<p class="small">No walls linked. Link a Post-it wall or canvas run with this team.</p>'}
+      box.innerHTML = `${mine.length ? mine.map(w => `<p class="crow"><span><b>${esc(w.question)}</b><br><span class="small">${esc(w.code || '')}${w.label ? ' · ' + esc(w.label) : ''}</span></span>${c.status === 'closed' ? '' : `<button type="button" class="linkb" data-wu="${esc(w.id)}">Take out</button>`}</p>`).join('') : '<p class="small">No walls linked. Link a sticky wall or canvas run with this team.</p>'}
         ${rest.length && c.status !== 'closed' ? `<div class="nrow" style="margin-top:8px"><select id="wPick" aria-label="Wall">${rest.map(w => `<option value="${esc(w.id)}">${esc(w.question)}${w.code ? ' · ' + esc(w.code) : ''}</option>`).join('')}</select><button class="btn" type="button" id="wAdd">Link</button></div>` : ''}`;
       if ($('wAdd')) $('wAdd').onclick = async () => { await db().saveCase(id, { walls: [...ids, $('wPick').value] }); reload(); };
       box.querySelectorAll('[data-wu]').forEach(b => b.onclick = async () => { await db().saveCase(id, { walls: ids.filter(x => x !== b.dataset.wu) }); reload(); });

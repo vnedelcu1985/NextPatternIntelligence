@@ -246,8 +246,18 @@
   }
 
   /* ---------------- the form ---------------- */
-  const scaleRow = (id, labels) => `<div class="aq-scale" role="radiogroup" aria-label="Your answer, from 1 (${labels[1]}) to 5 (${labels[5]})">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" class="s${v}" data-q="${id}" data-v="${v}" aria-checked="${st.ans[id] === v}" aria-label="${v}: ${labels[v]}"><b>${v}</b><span>${labels[v]}</span></button>`).join('')}<button type="button" role="radio" class="dk" data-q="${id}" data-v="dk" aria-checked="${st.ans[id] === 'dk'}">Don’t know</button></div>
-    <div class="aq-ends" aria-hidden="true"><span>1 · ${labels[1]}</span><span>${labels[5]} · 5</span></div>`;
+  // the 1 to 5 answer: a slider that names the point it's on and takes its colour (coral at 1, teal at 5).
+  // An untouched slider is not an answer: it stays grey with "Slide to answer" until it's moved or tapped.
+  const SCOL = ['#C9CED6', '#E98973', '#F0A68F', '#E9C97F', '#7FC3C8', '#1F6F78'], STXT = ['#5B6270', '#9E5139', '#A35A40', '#8A6A2F', '#17565E', '#1F6F78'];
+  const sliderState = (box, v, labels) => { const set = Number.isInteger(v), n = set ? v : 3;
+    box.dataset.set = set ? '1' : '0'; box.style.setProperty('--c', SCOL[set ? n : 0]); box.style.setProperty('--t', STXT[set ? n : 0]); box.style.setProperty('--p', ((n - 1) / 4 * 100) + '%');
+    const r = box.querySelector('input'); r.value = n; r.setAttribute('aria-valuetext', set ? `${n}: ${labels[n]}` : 'Not answered yet');
+    box.querySelector('.asl-out').innerHTML = set ? `<b>${n}</b>${esc(labels[n])}` : v === 'dk' ? '<b>?</b>Don’t know' : 'Slide to answer';
+    box.querySelector('.dk').setAttribute('aria-pressed', v === 'dk'); };
+  const scaleRow = (id, labels) => `<div class="asl" data-sl="${id}" data-labels="${esc(JSON.stringify(labels))}">
+      <div class="asl-row"><input type="range" min="1" max="5" step="1" value="3" aria-label="Your answer, from 1 (${esc(labels[1])}) to 5 (${esc(labels[5])})"><button type="button" class="dk" aria-pressed="false">Don’t know</button></div>
+      <div class="asl-ends" aria-hidden="true"><span>1 · ${esc(labels[1])}</span><span>${esc(labels[5])} · 5</span></div>
+      <div class="asl-out" aria-live="polite"></div></div>`;
   const qBlock = (id, text, labels = AGREE) => `<div class="aq" id="aq-${id}"><p>${esc(text)}</p>${scaleRow(id, labels)}</div>`;
   const dirBlock = (id, key) => { const D = DIR[key], pub = pubWords(), opts = pub && D.pubOpts ? D.pubOpts : D.opts;
     return `<div class="aq" id="aq-${id}"><p>${esc(pub && D.pub ? D.pub : D.q)}</p><div class="aq-dir" role="radiogroup">${opts.map(([v, n]) => `<button type="button" role="radio" data-q="${id}" data-v="${v}" aria-checked="${st.ans[id] === v}">${n}</button>`).join('')}<button type="button" role="radio" class="dk" data-q="${id}" data-v="dk" aria-checked="${st.ans[id] === 'dk'}">Don’t know</button></div></div>`; };
@@ -262,7 +272,7 @@
         <button type="button" role="radio" data-ver="quick" aria-checked="${!full}"><b>Quick</b><span>About 5 minutes · 15 questions</span></button>
         <button type="button" role="radio" data-ver="full" aria-checked="${full}"><b>Full</b><span>About 10 minutes · 33 questions: adds decision rights, value detail, readiness and what gets in the way</span></button></div>
       <div class="aprog"><div class="aprog-bar"><div id="aprogFill"></div></div><span id="aprogTxt"></span></div>
-      <section class="panel apart"><h2><span class="anum">0</span>About your organisation</h2>
+      <section class="panel apart aprof"><h2><span class="anum">0</span>About your organisation</h2>
         <div class="agrid">
           <div class="fld"><label for="aName">Organisation or team</label><input id="aName" value="${esc(P.name || '')}" placeholder="Client services division"></div>
           <div class="fld"><label for="aType">Type</label><select id="aType">${[['business', 'Business'], ['public', 'Public sector'], ['nonprofit', 'Non-profit']].map(([v, n]) => `<option value="${v}" ${P.type === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -273,7 +283,6 @@
           <div class="fld"><label for="aRole">Your role</label><select id="aRole">${['Leadership', 'Management', 'Front line', 'Board or adviser'].map(v => `<option ${P.role === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
         </div></section>
       <section class="panel apart"><h2><span class="anum">1</span>Health of the three layers</h2><p class="small">The same four questions for each layer: is it clear on its part, does it deliver, can it carry the weight, and do the handoffs work?</p>
-        <div class="alegend" aria-hidden="true"><div class="alg-bar"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i></div><div class="alg-txt"><span>1 · Not true: a problem</span><span>Fully true: working well · 5</span></div></div>
         ${LAYERS.map(L => `<div class="alayer"><h3><span class="lk2">${L.k}</span>${L.n}<small>${L.who}</small></h3>${LENS.map(x => `<div class="alens">${x.n}</div>${qBlock(L.k + x.k, L.q[x.k])}${x.k === 'C' && full ? qBlock(L.k + 'R', RIGHTS[L.k]) : ''}`).join('')}${full ? blockBlock(L.k) : ''}</div>`).join('')}
       </section>
       <section class="panel apart"><h2><span class="anum">2</span>Value</h2><p class="small">Value delivered: what ${pub ? 'the people you serve' : 'clients'} receive. Value realised: what the organisation keeps from it.</p>
@@ -284,6 +293,14 @@
       ${full ? `<section class="panel apart"><h2><span class="anum">3</span>Readiness</h2><p class="small">How ready you are for what’s coming.</p>${EM.map(e => qBlock(e.id, e.q)).join('')}</section>` : ''}
       <div class="aact"><button class="btn quiet" id="aEx" type="button">Fill with an example</button><span class="aerr" id="aErr" role="alert"></span><button class="btn solid" id="aLock" type="button">See where to look first</button></div>
     </div>`;
+    // sliders: paint each one, and count it as an answer once it's moved or tapped
+    el.querySelectorAll('.asl').forEach(box => { const id = box.dataset.sl, labels = JSON.parse(box.dataset.labels), r = box.querySelector('input');
+      const take = () => { st.ans[id] = +r.value; save(); sliderState(box, st.ans[id], labels); $('aq-' + id).classList.remove('miss'); prog(); };
+      sliderState(box, st.ans[id], labels);
+      r.addEventListener('input', take); r.addEventListener('change', take);
+      r.addEventListener('pointerup', () => { if (box.dataset.set !== '1') take(); });   // a tap on the middle counts too
+      r.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && box.dataset.set !== '1') { e.preventDefault(); take(); } });
+      box.querySelector('.dk').onclick = () => { st.ans[id] = st.ans[id] === 'dk' ? undefined : 'dk'; if (st.ans[id] === undefined) delete st.ans[id]; save(); sliderState(box, st.ans[id], labels); $('aq-' + id).classList.remove('miss'); prog(); }; });
     const prog = () => { const ids = items(), done = ids.filter(id => st.ans[id] != null).length; $('aprogFill').style.width = (done / ids.length * 100) + '%'; $('aprogTxt').textContent = `${done} of ${ids.length} answered`; };
     el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { st.ver = b.dataset.ver; save(); form(el); });
     const prof = () => { st.profile = { name: $('aName').value.trim(), type: $('aType').value, sector: $('aSector').value, size: $('aSize').value, city: $('aCity').value.trim(), region: $('aRegion').value.trim(), role: $('aRole').value }; save(); };
@@ -368,7 +385,7 @@
         ${r.zone === 'stuck' || r.zone === 'breaking' ? '<li>What did we add this year without taking anything away?</li>' : ''}
         ${r.story && /leaking|costing more/i.test(r.story[0]) ? '<li>Where does the extra cost of each new piece of work come from?</li>' : ''}
         <li>Would someone in another layer answer these questions the same way?</li></ul></div>
-      ${!opts.host ? `<div class="panel adeeper" style="margin-top:18px"><h3>What a deeper look adds</h3><p style="margin:0 0 12px">We talk with people in each layer, look at your own figures and run a session with your team on the canvas. Then we write you a readout of what we found, set against this intake.</p><a class="btn solid" href="https://www.nextpatternintel.com/lets-talk">Talk it through with us</a></div>` : ''}
+      ${!opts.host ? `<div class="panel adeeper" style="margin-top:18px"><h3>What a deeper look adds</h3><p style="margin:0 0 12px">We talk with people in each layer, look at your own figures and run a session with your team on the canvas. Then we write you a readout of what we found, set against this intake.</p><a class="btn solid" href="#talk">Talk it through with us</a></div>` : ''}
       <p class="small" style="margin-top:16px">Draft scoring v0.3. The thresholds will be calibrated against our own case work.</p></div>`;
     stack(el.querySelector('.rstack'), r, { ring: true, top: 'none', pct: true });
     const goF = () => { st.ver = 'full'; save(); location.hash = 'assess'; };
@@ -391,6 +408,6 @@
 
   // a level (1 Low to 4 Strong) from a score out of 100, used to compare the intake with the host's own read
   const levelOf = v => v == null ? null : v < 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : 4;
-  window.NPIAssess = { form, results, hero: el => stack(el, HERO, { ring: true, top: 'none', pct: true }), stack, compute, margin, range, LEVEL, levelOf, P100,
+  window.NPIAssess = { last: () => store(RKEY), form, results, hero: el => stack(el, HERO, { ring: true, top: 'none', pct: true }), stack, compute, margin, range, LEVEL, levelOf, P100,
     LAYERS, LENS, CAUSES, ZONES, ROOM, TOOL, SAMPLES, EXAMPLE, mk, get state() { return st; } };
 })();

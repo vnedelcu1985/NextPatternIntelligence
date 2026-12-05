@@ -13,4 +13,8 @@ return [
   'notes_per_minute' => 8,
   // Host sign-in: failed attempts allowed per IP address in 15 minutes.
   'login_attempts' => 10,
+  // Let's talk form: where messages go. Optional; this is the default.
+  'contact_to' => 'hello@nextpatternintelligence.com',
+  // Optional: send through a real mailbox (SiteGround Email Accounts). Leave out to use PHP mail().
+  // 'smtp' => ['host' => 'mail.nextpatternintelligence.com', 'port' => 465, 'user' => 'hello@nextpatternintelligence.com', 'pass' => 'MAILBOX_PASSWORD'],
 ];

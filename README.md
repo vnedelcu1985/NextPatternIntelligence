@@ -7,16 +7,16 @@ The Next Pattern Intelligence website (nextpatternintelligence.com): one site wi
 | Tools (home) | `#home` | Live |
 | S/T/O/F Assessment and Results | `#assess`, `#results` | Preview: draft questions and scoring, nothing saved yet |
 | Next Pattern Canvas | `#canvas` | Practice canvas in the browser (saved in this browser only). Live sessions: create a wall with the **Next Pattern Canvas** template in Studio |
-| Post-it Intel | `#postit` (three doors: join by code, public walls, host sign-in), `#join-<id>` (phone or desktop), `#wall-<id>` (room screen), `#view-<id>` (public page) | **Live**: PHP API + MySQL |
+| Next Pattern Sticky | `#postit` (three doors: join by code, public walls, host sign-in), `#join-<id>` (phone or desktop), `#wall-<id>` (room screen), `#view-<id>` (public page) | **Live**: PHP API + MySQL |
 | Studio (hosts only) | `#studio`: tabs **Post-it walls** and **Assessments** | Post-it walls live; Assessments is a preview |
 
-The site is one page (`public/index.html`) whose sections are chosen by the address. The assessment, results and canvas code sits inside `index.html`; Post-it Intel is a module (`assets/postit.js`, `assets/postit.css`, `assets/store.js`) that the site's router calls with `PostIt.show(element, route)`. The phone and wall screens hide the site header so they fill the screen.
+The site is one page (`public/index.html`) whose sections are chosen by the address. The assessment, results and canvas code sits inside `index.html`; Next Pattern Sticky is a module (`assets/postit.js`, `assets/postit.css`, `assets/store.js`) that the site's router calls with `PostIt.show(element, route)`. The phone and wall screens hide the site header so they fill the screen.
 
 **Next steps for the other tools:** move the assessment and canvas code out of `index.html` into their own modules the same way, and give them tables and API endpoints that use the same Studio sign-in (`studio_users`).
 
 ---
 
-## Post-it Intel
+## Next Pattern Sticky
 
 A live sticky-note wall for Next Pattern Intel sessions. **One question = one canvas = one QR code.** People scan the code, type notes on their phone, and the notes appear live on the big screen. Hosts can group the notes into themes with AI and write a synthesis.
 
