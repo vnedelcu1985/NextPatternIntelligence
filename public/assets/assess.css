@@ -110,7 +110,7 @@
 .cnew{position:relative}.cform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px;align-items:end;width:min(720px,80vw)}
 @media (min-width:900px){.cnew[open]{flex-basis:100%}}
 .rhead:has(.cnew[open]){flex-wrap:wrap}
-.cgrid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px}.cside{display:grid;gap:18px}.cside .panel,.cgrid2>.panel{margin:0}
+.cgrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px}.cside{display:grid;gap:18px}.cside .panel,.cgrid2>.panel{margin:0}
 @media (max-width:900px){.cgrid2{grid-template-columns:1fr}}
 .nform{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin-bottom:12px}
 .nkinds{display:flex;flex-wrap:wrap;gap:6px}.nkinds button{min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--tile);font:600 13.5px 'Inter Tight',sans-serif;color:var(--body);cursor:pointer}
@@ -305,4 +305,25 @@
 .wpane .asub+p.small{margin:4px 0 12px!important}
 
 .aresume{max-width:720px}.aresume h2{font-size:26px;margin:0 0 8px}
-.wnav #wClear.arm{border-color:var(--coral);color:var(--rust);background:#FDF3EF}
+.wclear{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.wclear .btn.arm{border-color:var(--coral);color:var(--rust);background:#FDF3EF}
+
+/* ---------- 2026-12-07b: one consistent layout for the Studio's panels ---------- */
+.case .panel{padding:24px 26px}
+.case .panel h3{font-size:21px;margin:0 0 6px}
+.case .panel>.small:first-of-type{margin:0 0 14px!important}
+.vtab{table-layout:fixed}
+.vtab thead th:nth-child(1),.vtab tbody th{width:26%}
+.vtab th,.vtab td{padding:12px 6px}
+.vtab .lvl{white-space:nowrap;font-size:12.5px;padding:3px 10px}
+.vtab td small{margin-top:3px}
+.vtab .cdiff,.vtab .cagree{white-space:nowrap}
+.jsel{width:100%;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font:600 14px 'Inter Tight',sans-serif;color:var(--ink);background:var(--tile);cursor:pointer}
+.jsel.l1{background:#FBE3DB;border-color:#E98973;color:#9E5139}.jsel.l2{background:#FAF0D6;border-color:#E9C97F;color:#8A6A2F}
+.jsel.l3{background:#E1F1F2;border-color:#7FC3C8;color:#17565E}.jsel.l4{background:#1F6F78;border-color:#1F6F78;color:#fff}
+.jsel option{background:#fff;color:var(--ink)}
+.crow{align-items:center;padding:12px 0}
+.btn.sm{min-height:34px;padding:4px 14px;font-size:13.5px;white-space:nowrap;flex:none}
+.case .nrow{display:flex;gap:8px;flex-wrap:wrap}.case .nrow select,.case .nrow input{flex:1 1 180px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px;background:var(--tile);color:var(--ink)}
+.case .nrow .btn{flex:none}
+@media (max-width:760px){.case .panel{padding:16px}.vtab thead th:nth-child(1),.vtab tbody th{width:auto}.vtab td[data-h="Do they agree?"]{grid-column:1/-1}}
