@@ -303,3 +303,6 @@
 
 .wpane .agrid .fld{align-content:start}
 .wpane .asub+p.small{margin:4px 0 12px!important}
+
+.aresume{max-width:720px}.aresume h2{font-size:26px;margin:0 0 8px}
+.wnav #wClear.arm{border-color:var(--coral);color:var(--rust);background:#FDF3EF}

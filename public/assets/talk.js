@@ -25,7 +25,7 @@
     shownAt = Date.now();
     const r = window.NPIAssess && NPIAssess.last && NPIAssess.last();
     const link = r && r.saved && r.saved.token ? (CFG.publicUrl || location.href.split('#')[0]) + '#r-' + r.saved.token : '';
-    const live = !!CFG.api, code = r && r.saved && r.saved.code ? r.saved.code : '', pe = (window.NPIAssess && NPIAssess.state && NPIAssess.state.person) || {};
+    const live = !!CFG.api, code = r && r.saved && r.saved.code ? r.saved.code : '', pe = (r && r.person) || (window.NPIAssess && NPIAssess.state && NPIAssess.state.person) || {};
     el.innerHTML = `<div class="talk">
       <div class="tleft">
         <h1>Let’s <span class="pk">talk</span>.</h1>
