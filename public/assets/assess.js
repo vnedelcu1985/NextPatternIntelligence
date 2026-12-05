@@ -111,7 +111,7 @@
   const inProgress = () => (st.step || 0) > 0 || Object.keys(st.ans || {}).length > 0;
   let resumed = false;
   // back to an intake from its results ("Adjust answers", "Take the full intake")
-  const restore = (r, ver) => { st = { ...fresh(), ver: ver || r.ver, profile: { ...(r.profile || {}) }, ans: { ...(r.ans || {}) }, block: JSON.parse(JSON.stringify(r.block || {})), person: { ...(r.person || { name: '', email: '' }) }, keep: !!(r.saved && r.saved.keep), step: ver ? 0 : 1 }; resumed = true; save(); };
+  const restore = (r, ver) => { st = { ...fresh(), ver: ver || r.ver, profile: { ...(r.profile || {}) }, ans: { ...(r.ans || {}) }, block: JSON.parse(JSON.stringify(r.block || {})), person: { ...(r.person || { name: '', email: '' }) }, keep: !!(r.saved && r.saved.keep), step: ver ? 0 : 1 }; resumed = true; save(); stat('start'); };
   const startOver = el => { const team = st.team; st = fresh(); if (team) st.team = team; resumed = true; save(); form(el); window.scrollTo({ top: 0 }); };
   const save = () => store(KEY, st);
   const pubWords = () => st.profile.type !== 'business';
