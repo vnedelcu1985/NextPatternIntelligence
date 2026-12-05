@@ -1,0 +1,36 @@
+/* Next Pattern Intelligence · shared board (zoom, pan, zones). Used by Post-it walls and the Next Pattern Canvas. */
+.nb{position:relative;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:18px;min-height:320px}
+.nb-view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline:none;
+ background-image:radial-gradient(rgba(27,42,68,.12) 1px,transparent 1.2px);background-size:22px 22px}
+.nb-view:focus-visible{box-shadow:inset 0 0 0 3px var(--navy)}
+.nb-view.panning{cursor:grabbing}
+.nb-world{position:absolute;left:0;top:0;transform-origin:0 0}
+.nb-bg{position:absolute;left:0;top:0;overflow:visible}
+.nb-bg .z{fill:rgba(255,255,255,.72);stroke:var(--ink);stroke-width:2.5}
+.nb-bg .z.t1{fill:#F3F7F7}.nb-bg .z.t2{fill:#FBF6EC}.nb-bg .z.t3{fill:#F4F1F8}.nb-bg .z.t4{fill:#F8F1EE}
+.nb-bg .z.act{stroke:var(--coral);stroke-width:6}
+.nb-bg .z.later{opacity:.4}
+.nb-zl{position:absolute;pointer-events:none}
+.nb-zl.later{opacity:.45}
+.nb-zl.c{text-align:center}.nb-zl.c .nb-zt{justify-content:center}
+.nb-zt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nb-zl b{font:700 34px/1.1 'Inter Tight',sans-serif;color:var(--ink)}
+.nb-zl p{margin:6px 0 0;font:500 22px/1.3 'Inter Tight',sans-serif;color:var(--soft)}
+.nb-zl.act b{color:var(--rust)}
+.nb-add{pointer-events:auto;width:52px;height:52px;border-radius:14px;border:2px dashed var(--soft);background:var(--tile);color:var(--ink);font:700 30px/1 'Inter Tight',sans-serif;cursor:pointer;flex:none}
+.nb-add:hover,.nb-add:focus-visible{border-style:solid;background:var(--tpale)}
+.nb-notes .note{position:absolute;transform-origin:0 0;font-size:calc(17px * var(--ts,1))}
+.nb-notes .note.pop{animation:stickin .45s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes stickin{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0 0}}
+.nb.movable .nb-notes .note{cursor:grab;user-select:none}
+.nb.movable .nb-notes .note:hover{box-shadow:0 1px 1px rgba(0,0,0,.1),0 8px 12px -4px rgba(0,0,0,.18),0 22px 26px -10px rgba(0,0,0,.36)}
+.nb-notes .note.drag{z-index:999!important;cursor:grabbing;box-shadow:0 22px 30px -12px rgba(0,0,0,.5)}
+.nb-notes .note:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.nb-notes .note .del{position:absolute;right:4px;bottom:3px;width:30px;height:28px;border:0;background:none;font-size:18px;color:rgba(0,0,0,.5);cursor:pointer}
+.nb-zoom{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;align-items:center;background:var(--tile);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 16px -10px rgba(27,42,68,.4);overflow:hidden}
+.nb-zoom button{min-width:42px;height:40px;border:0;background:none;font:700 18px 'Inter Tight',sans-serif;color:var(--ink);cursor:pointer}
+.nb-zoom button:hover{background:var(--sand)}
+.nb-zoom .nb-fit{font-size:14px;padding:0 14px;border-left:1px solid var(--line)}
+.nb-pct{min-width:52px;text-align:center;font:600 13px 'Inter Tight',sans-serif;color:var(--soft);font-variant-numeric:tabular-nums}
+.nb-over{position:absolute;inset:0;pointer-events:none;z-index:4}
+.nb-over>*{pointer-events:auto}
