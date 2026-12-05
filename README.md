@@ -123,3 +123,8 @@ Requirements: PHP 8.1+ with `pdo_mysql`, `curl` and `mbstring` (standard on Site
 - Against MariaDB: sign-in (wrong and right password), creating canvases, posting from several phones, name rules on private and public canvases, hidden notes, the people count, both AI buttons with a stand-in for Gemini (including dropping an invented note id), CSV export.
 - In the browser: phone screen at normal and large text, swipe to the canvas list, wall with 7 and 160 notes (pages), wall grouped by theme with takeaways.
 - **Not yet tested:** the live Gemini API with a real key, and real phones on a real network.
+
+
+## Updating the site
+
+The style and script files in `public/index.html` carry a version tag (`?v=20261206c`). Change it (one search-and-replace) whenever a CSS or JS file changes, so browsers load the new files instead of old copies. `public/.htaccess` makes browsers always check for a new `index.html`.

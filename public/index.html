@@ -6,11 +6,11 @@
 <title>Next Pattern Intelligence · Demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/chrome.css">
-<link rel="stylesheet" href="assets/sticky.css">
-<link rel="stylesheet" href="assets/board.css">
-<link rel="stylesheet" href="assets/postit.css">
-<link rel="stylesheet" href="assets/assess.css">
+<link rel="stylesheet" href="assets/chrome.css?v=20261206c">
+<link rel="stylesheet" href="assets/sticky.css?v=20261206c">
+<link rel="stylesheet" href="assets/board.css?v=20261206c">
+<link rel="stylesheet" href="assets/postit.css?v=20261206c">
+<link rel="stylesheet" href="assets/assess.css?v=20261206c">
 <style>
 /* VOICE: plain-spoken advisor, the same voice as nextpatternintel.com.
    IDEA: the engine's stacked glass layers: S, T, O and F as isometric tiles joined by live connectors; energy flows up the rails and breaks where layers misalign.
@@ -111,7 +111,9 @@ body.bare .demo,body.bare>footer{display:none}
 .pfig{width:100%;height:auto;max-height:130px;background:var(--paper);border-radius:12px;padding:8px 0}
 .pgo{font-weight:700;color:var(--navy);margin-top:8px}
 @media (max-width:900px){.path{grid-template-columns:1fr}}
-.fwrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px}.fhost{color:var(--soft);font-weight:600}
+.sfoot{border-top:1px solid var(--line);padding:14px 0;font-size:13px;color:var(--soft)}
+.sfoot .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}.sfoot a{color:var(--soft);text-decoration:none}.sfoot a:hover{color:var(--ink);text-decoration:underline}
+@media (max-width:760px){.sfoot .wrap{padding-right:96px}}   /* room for the Menu button */
 .slogin{max-width:460px;margin:30px auto}.slogin .eyebrow2{margin-bottom:6px}.slogin h1{font-size:clamp(32px,4vw,42px);margin:0 0 8px}
 .shead h1{font-size:clamp(30px,3.6vw,42px);margin:0}
 .hero .lead{font-size:19px;max-width:50ch;margin:0 0 26px}
@@ -361,19 +363,19 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/chrome.js"></script>
-<script src="config.js"></script>
-<script src="assets/qrcode.js"></script>
-<script src="assets/templates.js"></script>
-<script src="assets/sticky.js"></script>
-<script src="assets/board.js"></script>
-<script src="assets/store.js"></script>
-<script src="assets/postit.js"></script>
-<script src="assets/assess.js"></script>
-<script src="assets/cases.js"></script>
-<script src="assets/print.js"></script>
-<script src="assets/talk.js"></script>
-<footer class="band small" style="border-top:1px solid var(--line);padding-block:22px"><div class="wrap fwrap"><span>Next Pattern <span class="pk">Intelligence</span> · a Next Pattern Intel toolkit · <a href="https://nextpatternintel.com" style="color:var(--navy)">nextpatternintel.com</a></span><a href="#studio" class="fhost">Host sign-in</a></div></footer>
+<script src="assets/chrome.js?v=20261206c"></script>
+<script src="config.js?v=20261206c"></script>
+<script src="assets/qrcode.js?v=20261206c"></script>
+<script src="assets/templates.js?v=20261206c"></script>
+<script src="assets/sticky.js?v=20261206c"></script>
+<script src="assets/board.js?v=20261206c"></script>
+<script src="assets/store.js?v=20261206c"></script>
+<script src="assets/postit.js?v=20261206c"></script>
+<script src="assets/assess.js?v=20261206c"></script>
+<script src="assets/cases.js?v=20261206c"></script>
+<script src="assets/print.js?v=20261206c"></script>
+<script src="assets/talk.js?v=20261206c"></script>
+<footer class="sfoot"><div class="wrap"><span>© 2026 Next Pattern Intel</span><a href="https://nextpatternintel.com">nextpatternintel.com</a><a href="#studio">Host sign-in</a></div></footer>
 
 <script>
 {

@@ -1,0 +1,11 @@
+# Next Pattern Intelligence · caching.
+# The page is always checked for a new version. Its style and script files carry a version tag (?v=...) in index.html,
+# so browsers fetch them fresh whenever the tag changes. Change the tag on every update.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "^config\.js$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
