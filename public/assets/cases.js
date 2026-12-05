@@ -326,39 +326,48 @@ If there is little evidence for a layer, say so in "read" and set its confidence
   }
 
   // the intake funnel: started, how far people got, finished. Counts only; nobody is tracked.
+  const steps0 = (S, R, D) => [S, R[2] || 0, R[3] || 0, R[4] || 0, D];
   function statsHTML(o) { const S = (o.start.quick || 0) + (o.start.full || 0), D = (o.done.quick || 0) + (o.done.full || 0), R = o.reach || {};
-    const steps = [['Started', S], ['Tactical', R[2] || 0], ['Operational', R[3] || 0], ['Value', R[4] || 0], ['Finished', D]], max = Math.max(1, S);
-    return `<div class="rhead" style="margin:0 0 8px"><h3 style="margin:0">Last 30 days</h3><p class="small" style="margin:0">${S} started · ${D} finished${S ? ' (' + Math.round(D / S * 100) + '%)' : ''} · Quick ${o.start.quick || 0}, Full ${o.start.full || 0}</p></div>
-      <div class="funnel">${steps.map(([n, v]) => `<div><span>${n}</span><i style="width:${Math.max(2, v / max * 100)}%"></i><b>${v}</b></div>`).join('')}</div>
+    const steps = [['Started', S], ['Tactical', R[2] || 0], ['Operational', R[3] || 0], ['Value', R[4] || 0], ['Finished', D]], max = Math.max(1, ...steps0(S, R, D));
+    return `<div class="rhead" style="margin:0 0 8px"><h3 style="margin:0">Last 30 days</h3><p class="small" style="margin:0">${S} started · ${D} finished${S && D <= S ? ' (' + Math.round(D / S * 100) + '%)' : ''} · Quick ${o.start.quick || 0}, Full ${o.start.full || 0}</p></div>
+      <div class="funnel">${steps.map(([n, v]) => `<div><span>${n}</span><i style="width:${Math.max(2, Math.min(100, v / max * 100))}%"></i><b>${v}</b></div>`).join('')}</div>
       <p class="small" style="margin:6px 0 0">How far people get through the intake. Only counts are kept: no one is tracked.</p>`; }
 
   async function intakes(el) {
     el.innerHTML = '<p class="small">Loading intakes…</p>';
     let list, cl, sx; try { [list, cl, sx] = await Promise.all([db().listIntakes(), db().listCases(), db().stats().catch(() => null)]); } catch (e) { el.innerHTML = `<p class="anote">${esc(e.message)}</p>`; return; }
-    const S = A(), all = list.map(i => ({ i, r: resultOf(i) })), q = iq.trim().toLowerCase();
+    const S = A(), all = list.map(i => ({ i, r: resultOf(i) })), until = i => i.linkUntil || i.expiresAt;
+    const cur = view.intakeId && all.find(x => x.i.id === view.intakeId);
+    if (cur) return intakeOne(el, cur, cl);
+    view.intakeId = null;
+    const q = iq.trim().toLowerCase();
     const rows = q ? all.filter(({ i }) => [i.code, i.person && i.person.name, i.person && i.person.email, i.profile.name, i.caseOrg].some(v => String(v || '').toLowerCase().includes(q))) : all;
-    if (view.intakeId && !rows.find(x => x.i.id === view.intakeId)) view.intakeId = null;
-    const cur = rows.find(x => x.i.id === view.intakeId) || rows[0];
-    const until = i => i.linkUntil || i.expiresAt;
-    el.innerHTML = `${sx ? `<div class="panel">${statsHTML(sx)}</div>` : ''}
-      <div class="panel"><div class="rhead" style="margin:0 0 10px"><div><h3 style="margin:0">Intakes</h3><p class="small" style="margin:4px 0 0">Every finished intake. Scores are indicative. Kept for 30 days unless in a case file, then deleted (or anonymised if the person agreed).${db().label ? ' ' + esc(db().label) : ''}</p></div>
+    el.innerHTML = `<div class="panel"><div class="rhead" style="margin:0 0 12px"><div><h3 style="margin:0">Intakes</h3><p class="small" style="margin:4px 0 0">Every finished intake. Open one to see its results. Kept for 30 days unless in a case file, then deleted (or anonymised if the person agreed).${db().label ? ' ' + esc(db().label) : ''}</p></div>
         <input type="search" id="iSearch" class="isearch" placeholder="Search code, name, email or organisation" value="${esc(iq)}" aria-label="Search intakes"></div>
-      ${rows.length ? `<div style="overflow-x:auto"><table class="stack"><thead><tr><th>Code</th><th>Person</th><th>Organisation</th><th>Role</th><th>Version</th><th style="text-align:right">${S.ROOM}</th><th style="text-align:right">Value</th><th>Zone</th><th>Saved</th><th>Link</th><th>Case file</th></tr></thead><tbody>
-      ${rows.map(({ i, r }) => `<tr data-i="${esc(i.id)}" class="${cur && i.id === cur.i.id ? 'sel' : ''}" tabindex="0"><td><b style="color:var(--ink);white-space:nowrap">${esc(i.code || '–')}</b>${i.sample ? '<br><span class="small">sample</span>' : ''}</td><td>${i.person && (i.person.name || i.person.email) ? `${esc(i.person.name || '')}${i.person.email ? `<br><a class="small" href="mailto:${esc(i.person.email)}">${esc(i.person.email)}</a>` : ''}` : '<span class="small">' + (i.anon ? 'Anonymised' : 'No email given') + '</span>'}</td><td>${esc(i.profile.name || (i.anon ? 'Anonymised' : 'Not given'))}<br><span class="small">${esc([i.profile.sector, i.profile.size, i.profile.city].filter(Boolean).join(' · '))}</span></td><td>${esc(i.profile.role || '')}</td><td>${i.ver}</td><td class="n">~${Math.round(r.room)}</td><td class="n">${r.value != null ? '~' + S.P100(r.value) : '–'}</td><td>${r.zone ? S.ZONES[r.zone].n : '–'}</td><td style="white-space:nowrap">${fmtS(i.createdAt)}</td><td style="white-space:nowrap">${i.token && until(i) > now() ? 'Until ' + fmtS(until(i)) : '<span class="small">Ended</span>'}</td><td>${i.caseOrg ? esc(i.caseOrg) : i.caseId ? 'Case file' : '<span class="small">None</span>'}</td></tr>`).join('')}</tbody></table></div>`
+      ${rows.length ? `<div style="overflow-x:auto"><table class="stack itable"><thead><tr><th>Code</th><th>Person</th><th>Organisation</th><th>Role</th><th>Version</th><th>Zone</th><th style="text-align:right">${S.ROOM}</th><th style="text-align:right">Value</th><th>Saved</th><th>Case file</th></tr></thead><tbody>
+      ${rows.map(({ i, r }) => `<tr data-i="${esc(i.id)}" tabindex="0" title="Open this intake"><td><b class="icode">${esc(i.code || '–')}</b>${i.sample ? '<br><span class="small">sample</span>' : ''}</td><td>${i.person && (i.person.name || i.person.email) ? `<b class="iname">${esc(i.person.name || '–')}</b>${i.person.email ? `<br><span class="small">${esc(i.person.email)}</span>` : ''}` : '<span class="small">' + (i.anon ? 'Anonymised' : 'No email given') + '</span>'}</td><td><span class="iorg">${esc(i.profile.name || (i.anon ? 'Anonymised' : 'Not given'))}</span><br><span class="small">${esc([i.profile.sector, i.profile.size].filter(Boolean).join(' · '))}</span></td><td>${esc(i.profile.role || '')}</td><td>${i.ver === 'full' ? 'Full' : 'Quick'}</td><td>${r.zone ? `<span class="zpill sm" style="background:${S.ZONES[r.zone].bg};color:${S.ZONES[r.zone].c}">${S.ZONES[r.zone].n}</span>` : '–'}</td><td class="n">~${Math.round(r.room)}</td><td class="n">${r.value != null ? '~' + S.P100(r.value) : '–'}</td><td style="white-space:nowrap">${fmtS(i.createdAt)}</td><td>${i.caseOrg ? esc(i.caseOrg) : i.caseId ? 'Case file' : '<span class="small">None</span>'}</td></tr>`).join('')}</tbody></table></div>`
         : `<p class="small" style="margin:0">${q ? 'No intakes match.' : 'No intakes yet.'}</p>`}</div>
-      ${cur ? `<div class="panel"><div class="iacts" id="iActs"></div><div id="iRes"></div></div>` : ''}`;
+      ${sx ? `<details class="panel istats"><summary><b>How far people get</b> <span class="small">last 30 days</span></summary>${statsHTML(sx)}</details>` : ''}`;
     const sb = $('iSearch'); let t; sb.oninput = () => { clearTimeout(t); t = setTimeout(() => { iq = sb.value; intakes(el).then(() => { const x = $('iSearch'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }); }, 250); };
-    if (!cur) return;
-    el.querySelectorAll('tr[data-i]').forEach(tr => { const go = () => { view.intakeId = tr.dataset.i; intakes(el); }; tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter') go(); }; });
-    const open = cl.filter(c => c.status !== 'closed'), i = cur.i;
-    $('iActs').innerHTML = `<span class="small">${esc(i.code || '')}${i.person && i.person.email ? ' · ' + esc(i.person.email) : ''} · ${i.keep ? 'Agreed to an anonymised copy being kept.' : 'Did not agree to a copy being kept.'}</span>
-      ${i.caseId ? `<button class="btn" type="button" id="iOpen">Open the case file</button><button class="btn quiet" type="button" id="iUnlink">Take out of the case</button>`
-        : `<button class="btn solid" type="button" id="iStart">Start a case file</button>${open.length ? `<select id="iCase" aria-label="Case file">${open.map(c => `<option value="${esc(c.id)}">${esc(c.org || 'Anonymised case')}</option>`).join('')}</select><button class="btn" type="button" id="iAdd">Add to case</button>` : ''}`}
-      <button class="btn quiet" type="button" id="iDel">Delete</button>`;
+    el.querySelectorAll('tr[data-i]').forEach(tr => { const go = () => { view.intakeId = tr.dataset.i; intakes(el); window.scrollTo({ top: 0 }); }; tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter') go(); }; });
+  }
+  // one intake on its own page: who, the actions, then its results
+  function intakeOne(el, cur, cl) {
+    const i = cur.i, P = i.profile || {}, open = cl.filter(c => c.status !== 'closed'), until = i.linkUntil || i.expiresAt;
+    el.innerHTML = `<button class="btn quiet" type="button" id="iBack">← All intakes</button>
+      <div class="panel ihead"><div class="rhead" style="margin:0"><div><p class="small" style="margin:0 0 4px">${esc(i.code || '')} · ${i.ver === 'full' ? 'Full' : 'Quick'} intake · ${fmt(i.createdAt)}</p>
+        <h2 style="margin:0;font-size:clamp(24px,2.6vw,32px)">${esc(P.name || (i.anon ? 'Anonymised' : 'Organisation not given'))}</h2>
+        <p class="small" style="margin:6px 0 0">${esc([i.person && i.person.name, i.person && i.person.email, P.role, [P.sector, P.size].filter(Boolean).join(', '), [P.city, P.region].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</p>
+        <p class="small" style="margin:4px 0 0">${i.token && until > now() ? 'Their link works until ' + fmt(until) : 'Their link has ended'} · ${i.keep ? 'agreed to an anonymised copy being kept' : 'did not agree to a copy being kept'}</p></div>
+        <div class="iacts">${i.caseId ? `<button class="btn" type="button" id="iOpen">Open the case file</button><button class="btn quiet" type="button" id="iUnlink">Take out of the case</button>`
+          : `<button class="btn solid" type="button" id="iStart">Start a case file</button>${open.length ? `<span class="iadd"><select id="iCase" aria-label="Case file">${open.map(c => `<option value="${esc(c.id)}">${esc(c.org || 'Anonymised case')}</option>`).join('')}</select><button class="btn" type="button" id="iAdd">Add to case</button></span>` : ''}`}
+          <button class="btn quiet" type="button" id="iDel">Delete</button></div></div></div>
+      <div id="iRes"></div>`;
     A().results($('iRes'), cur.r, { host: true });
+    $('iBack').onclick = () => { view.intakeId = null; intakes(el); };
     if ($('iOpen')) $('iOpen').onclick = () => { view.tab = 'cases'; view.caseId = i.caseId; window.NPIStudioTab && NPIStudioTab('cases'); };
     if ($('iUnlink')) $('iUnlink').onclick = async () => { await db().linkIntake(i.id, null); intakes(el); };
-    if ($('iStart')) $('iStart').onclick = async () => { const id = await db().createCase({ org: i.profile.name || '', profile: { type: i.profile.type, sector: i.profile.sector, size: i.profile.size, city: i.profile.city, region: i.profile.region }, intakeId: i.id }); view.caseId = id; view.tab = 'cases'; window.NPIStudioTab && NPIStudioTab('cases'); };
+    if ($('iStart')) $('iStart').onclick = async () => { const id = await db().createCase({ org: P.name || '', profile: { type: P.type, sector: P.sector, size: P.size, city: P.city, region: P.region }, intakeId: i.id }); view.intakeId = null; view.caseId = id; view.tab = 'cases'; window.NPIStudioTab && NPIStudioTab('cases'); };
     if ($('iAdd')) $('iAdd').onclick = async () => { await db().linkIntake(i.id, $('iCase').value); toast('Added to the case file'); intakes(el); };
     twoTap($('iDel'), 'Tap again to delete', async () => { await db().deleteIntake(i.id); view.intakeId = null; intakes(el); });
   }
