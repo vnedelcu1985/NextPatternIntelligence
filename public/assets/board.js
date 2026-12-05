@@ -12,6 +12,8 @@
      onOpen(key)               double-click on a note
      wheelPan                  true: plain scrolling pans the board (full-page boards)
    render(data): { notes:[{key,zone,...}], moves:{key:{x,y,z}}, template, step, themes, overlay }
+   For drawing on top (marks.js): board.world, board.view, board.toWorld(x, y), board.scale(), board.size(),
+   board.notePos(key), board.noteAt(x, y), board.setCapture(fn: pointerdown -> true to take the pointer), board.onRender(fn).
 */
 (function () {
   const NW = 184, NH = 128, CW = 230, CH = 172;
@@ -39,13 +41,14 @@
   function create(root, o) {
     o = o || {};
     root.classList.add('nb');
-    root.innerHTML = `<div class="nb-view" tabindex="0" role="region" aria-label="Board. Plus and minus keys zoom, zero fits everything."><div class="nb-world"><svg class="nb-bg" aria-hidden="true"></svg><div class="nb-zones"></div><div class="nb-notes"></div></div></div>
+    root.innerHTML = `<div class="nb-view" tabindex="0" role="region" aria-label="Board. Plus and minus keys zoom, zero fits everything."><div class="nb-world"><svg class="nb-bg" aria-hidden="true"></svg><div class="nb-zones"></div><div class="nb-notes"></div><svg class="nb-marks" aria-hidden="true"></svg></div></div>
       <div class="nb-zoom" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">−</button><span class="nb-pct" aria-live="polite">100%</span><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="fit" class="nb-fit">Fit all</button></div>
       <div class="nb-over"></div>`;
     const view = root.querySelector('.nb-view'), world = root.querySelector('.nb-world'), bg = root.querySelector('.nb-bg'),
       zl = root.querySelector('.nb-zones'), nl = root.querySelector('.nb-notes'), over = root.querySelector('.nb-over'), pct = root.querySelector('.nb-pct');
     let inset = 0, themed = false, W = 1600, H = 1000, s = 1, tx = 0, ty = 0, user = false, data = { notes: [] }, zones = [], pos = {}, pending = {}, drag = null, pan = null, top = 100, lastShape = '';
-    const ptrs = new Map(); let pinch = null;
+    const ptrs = new Map(); let pinch = null, capture = null; const after = new Set();
+    const ran = () => after.forEach(f => { try { f(); } catch (e) { } });
 
     const apply = () => { world.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; pct.textContent = Math.round(s * 100) + '%'; };
     const clampS = v => Math.max(0.06, Math.min(2.5, v));
@@ -125,11 +128,13 @@
       nl.querySelectorAll('.note').forEach(el => { if (!keep.has(el.dataset.k)) el.remove(); });
       over.innerHTML = data.overlay || '';
       if (!user) fit(); else apply();
+      ran();
     }
 
     // ----- pointer: drag notes, pan, pinch -----
     view.addEventListener('pointerdown', e => {
       if (e.target.closest('button')) return;
+      if (capture && ptrs.size === 0 && capture(e)) return;
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s }; pan = null; if (drag) { drag.el.classList.remove('drag'); drag = null; } return; }
       const el = e.target.closest('.note');
@@ -147,6 +152,7 @@
         if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
         if (!drag.moved) { drag.moved = true; try { view.setPointerCapture(drag.pid); } catch (_) {} drag.el.classList.add('drag'); drag.el.dataset.lift = '1'; drag.el.style.zIndex = ++top; }
         const w = toWorld(e.clientX, e.clientY); drag.el.style.left = (w.x - drag.ox) + 'px'; drag.el.style.top = (w.y - drag.oy) + 'px';
+        if (pos[drag.k]) { pos[drag.k].x = w.x - drag.ox; pos[drag.k].y = w.y - drag.oy; ran(); }
         zl.querySelectorAll('.nb-zl').forEach(z => z.classList.remove('over')); return;
       }
       if (pan) { const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!pan.moved && Math.abs(dx) + Math.abs(dy) > 3) { pan.moved = true; view.classList.add('panning'); try { view.setPointerCapture(pan.pid); } catch (_) {} }
@@ -188,11 +194,15 @@
     zl.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b && o.onAdd) o.onAdd(b.dataset.add); });
     const ro = new ResizeObserver(() => { if (!user) fit(); }); ro.observe(view);
     return {
-      render, fit,
+      render, fit, world, view,
+      toWorld, scale: () => s, size: () => ({ w: W, h: H }),
+      notePos(k) { const p = pos[k]; return p ? { x: p.x, y: p.y, w: NW * p.s, h: NH * p.s } : null; },
+      noteAt(x, y) { let hit = null; for (const [k, p] of Object.entries(pos)) if (x >= p.x && x <= p.x + NW * p.s && y >= p.y && y <= p.y + NH * p.s) hit = k; return hit; },
+      setCapture(fn) { capture = fn; }, onRender(fn) { after.add(fn); return () => after.delete(fn); },
       setInset(px) { inset = px || 0; if (!user) fit(); },
       settle(key) { delete pending[key]; },
       clearPending() { pending = {}; },
-      destroy() { ro.disconnect(); }
+      destroy() { ro.disconnect(); after.clear(); capture = null; }
     };
   }
   window.NPIBoard = { create, NW, NH };

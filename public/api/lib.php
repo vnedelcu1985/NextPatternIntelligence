@@ -29,7 +29,7 @@ function str($s, int $max): string { return mb_substr(trim((string)$s), 0, $max)
 function rid(int $len = 20): string { $a = 'abcdefghijkmnpqrstuvwxyz23456789'; $s = ''; for ($i = 0; $i < $len; $i++) $s .= $a[random_int(0, strlen($a) - 1)]; return $s; }
 
 // Canvas settings the hosts may change, with their defaults.
-function canvas_defaults(): array { return ['template' => 'blank', 'step' => 0, 'expiresAt' => null, 'open' => true, 'visibility' => 'private', 'moderate' => null, 'allowMove' => true, 'mode' => 'free', 'showTakeaways' => false,
+function canvas_defaults(): array { return ['template' => 'blank', 'step' => 0, 'expiresAt' => null, 'open' => true, 'visibility' => 'private', 'moderate' => null, 'allowMove' => true, 'mode' => 'free', 'showTakeaways' => false, 'marking' => false,
   'layout' => new stdClass(), 'hidden' => [], 'themes' => null, 'summary' => null]; }
 
 // Notes wait for a host on a checked wall. Not set: public walls are checked, private ones are not.
@@ -93,13 +93,47 @@ function clean_intake(array $b): array {
       'sector' => str($P['sector'] ?? '', 60), 'size' => str($P['size'] ?? '', 30), 'city' => str($P['city'] ?? '', 60), 'region' => str($P['region'] ?? '', 80), 'role' => str($P['role'] ?? '', 40)]];
 }
 function intake_out(array $r, bool $host = true): array {
-  $o = ['ver' => $r['version'], 'profile' => jdec($r['profile_json'], []), 'ans' => jdec($r['answers_json'], new stdClass()), 'block' => jdec($r['block_json'], new stdClass()), 'createdAt' => iso($r['created_at'])];
-  if ($host) $o += ['id' => (string)$r['id'], 'token' => $r['token'], 'keep' => (bool)$r['keep_copy'], 'anon' => (bool)$r['anonymised'], 'expiresAt' => iso($r['expires_at']),
+  $o = ['ver' => $r['version'], 'profile' => jdec($r['profile_json'], []), 'ans' => jdec($r['answers_json'], new stdClass()), 'block' => jdec($r['block_json'], new stdClass()), 'createdAt' => iso($r['created_at']), 'code' => $r['code'] ?? ''];
+  if ($host) $o += ['id' => (string)$r['id'], 'token' => $r['token'], 'keep' => (bool)$r['keep_copy'], 'anon' => (bool)$r['anonymised'], 'expiresAt' => iso($r['expires_at']), 'linkUntil' => iso($r['link_until'] ?? null),
+    'person' => ['name' => $r['person_name'] ?? '', 'email' => $r['email'] ?? ''], 'team' => !empty($r['team']),
     'caseId' => $r['case_id'] !== null ? (string)$r['case_id'] : null, 'caseOrg' => $r['case_org'] ?? ''];
   return $o;
 }
+// intake codes: NPI-I and five digits. A reference for conversations, never a key: only the private link opens results.
+function new_intake_code(): string {
+  for ($i = 0; $i < 60; $i++) { $c = 'NPI-I-' . random_int(10000, 99999); $st = db()->prepare('SELECT 1 FROM intakes WHERE code = ?'); $st->execute([$c]); if (!$st->fetch()) return $c; }
+  return 'NPI-I-' . random_int(100000, 999999);
+}
+function valid_email(string $e): bool { return (bool)filter_var($e, FILTER_VALIDATE_EMAIL) && !preg_match('/[\r\n<>"]/', $e); }
+// Sends a plain-text email: SMTP through the hello@ mailbox when config 'smtp' is set (best for delivery), otherwise PHP mail().
+// Returns true when handed over for delivery. Never throws: a failed email must not break the page.
+function send_mail(array $to, string $subject, string $text, string $replyTo = ''): bool {
+  global $CFG; require_once __DIR__ . '/lib/smtp.php';
+  $to = array_values(array_filter($to, 'valid_email')); if (!$to) return false;
+  $from = $CFG['mail_from'] ?? ($CFG['contact_to'] ?? 'hello@nextpatternintelligence.com');
+  try {
+    $smtp = $CFG['smtp'] ?? null;
+    if (is_array($smtp) && !empty($smtp['host']) && !empty($smtp['user']) && !empty($smtp['pass'])) {
+      npi_send_via_smtp($smtp, ['from' => 'Next Pattern Intelligence <' . $smtp['user'] . '>', 'to' => $to, 'replyTo' => $replyTo, 'subject' => $subject, 'text' => $text]); return true; }
+    $h = "From: Next Pattern Intelligence <$from>\r\n" . ($replyTo !== '' ? 'Reply-To: ' . preg_replace('/[\r\n]+/', ' ', $replyTo) . "\r\n" : '') . "Content-Type: text/plain; charset=UTF-8\r\nMIME-Version: 1.0";
+    $ok = true; foreach ($to as $t) $ok = @mail($t, npi_encode_header_utf8($subject), $text, $h) && $ok; return $ok;
+  } catch (Throwable $e) { error_log('mail failed: ' . $e->getMessage()); return false; }
+}
+function site_url(): string { global $CFG; if (!empty($CFG['site_url'])) return rtrim($CFG['site_url'], '/') . '/';
+  $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'; $dir = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php'))), '/');
+  return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'nextpatternintelligence.com') . $dir . '/'; }
+// the thank-you email to the person who took the intake
+function mail_thanks(string $email, string $name, string $code, string $token, string $until): bool {
+  $first = trim(explode(' ', trim($name))[0] ?? '');
+  $text = ($first !== '' ? "Hello $first,\n\n" : "Hello,\n\n") . "Thank you for taking the Next Pattern Intake.\n\n"
+    . "Your results: " . site_url() . "#r-$token\nThis link works until " . gmdate('j F Y', strtotime($until . ' UTC')) . ". Anyone with the link can see your results, so share it only with people you choose.\n\n"
+    . "Your intake code: $code\nQuote it if you get in touch.\n\n"
+    . "A reminder: this is an intake, not an assessment. It gives a first, indicative read of where to look first. If you’d like someone to help you understand it, reply to this email or visit " . site_url() . "#talk\n\n"
+    . "We keep your answers for 30 days, then delete them. How we handle your information: " . site_url() . "#privacy\n\n— Valentin and Oksana, Next Pattern Intel\n";
+  return send_mail([$email], "Your Next Pattern Intake results ($code)", $text);
+}
 function case_out(array $c): array {
-  return ['id' => (string)$c['id'], 'token' => $c['token'], 'org' => $c['org'], 'profile' => jdec($c['profile_json'], []), 'status' => $c['status'], 'keep' => (bool)$c['keep_copy'],
+  return ['id' => (string)$c['id'], 'token' => $c['token'], 'owner' => isset($c['owner_id']) && $c['owner_id'] !== null ? (string)$c['owner_id'] : null, 'teamToken' => $c['team_token'] ?? null, 'org' => $c['org'], 'profile' => jdec($c['profile_json'], []), 'status' => $c['status'], 'keep' => (bool)$c['keep_copy'],
     'judgement' => jdec($c['judgement_json'], new stdClass()), 'walls' => jdec($c['walls_json'], []), 'draft' => jdec($c['draft_json']), 'readout' => jdec($c['readout_json']),
     'publishedAt' => iso($c['published_at']), 'accessUntil' => iso($c['access_until']), 'createdAt' => iso($c['created_at'])];
 }
@@ -121,9 +155,10 @@ function clean_readout($d, ?array $noteIds = null): ?array {
 // Intakes outside a case file: after 30 days, anonymise (if the person agreed) or delete. Also runs from cleanup.php.
 function cleanup_intakes(): void {
   $now = utc();
-  db()->prepare("UPDATE intakes SET profile_json = JSON_SET(profile_json, '$.name', '', '$.city', ''), token = NULL, anonymised = 1 WHERE case_id IS NULL AND keep_copy = 1 AND anonymised = 0 AND expires_at < ?")->execute([$now]);
+  db()->prepare("UPDATE intakes SET profile_json = JSON_SET(profile_json, '$.name', '', '$.city', ''), person_name = '', email = '', token = NULL, anonymised = 1 WHERE case_id IS NULL AND keep_copy = 1 AND anonymised = 0 AND expires_at < ?")->execute([$now]);
   db()->prepare('DELETE FROM intakes WHERE case_id IS NULL AND keep_copy = 0 AND expires_at < ?')->execute([$now]);
   db()->prepare('DELETE FROM rate_events WHERE created_at < ?')->execute([utc(-86400)]);
+  db()->prepare('DELETE FROM intake_stats WHERE day < ?')->execute([gmdate('Y-m-d', time() - 60 * 86400)]);
 }
 // Gemini, JSON in and out. The key stays on the server.
 function gemini_json(string $input) {

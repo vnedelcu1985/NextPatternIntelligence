@@ -6,6 +6,8 @@
    Canvas: {id,code,question,label,open,visibility:'private'|'public',moderate (null = follow visibility),allowMove,mode:'free'|'grouped',showTakeaways,layout{key:{x,y}},hidden[],themes,summary,createdAt}
    Moves:  {key:{x,y}}  shared note positions (0 to 1), set by anyone dragging a note when allowMove is on
    Note:   {key,text,name,colour,at,mine,by}   (by = anonymous participant id, for counting people)
+   Marks:  {id,kind,c,...} drawings, text and arrows on the board (assets/marks.js); mine = drawn on this device
+   Templates: canvases made in the Studio's canvas editor, {id,name,about,w,h,zones,legend,mode,steps,public}
    AI:     themes  -> {themes:[{name,summary,noteIds[]}],at,count}
            summary -> {summary,takeaways[],quotes[],at,count}
 */
@@ -16,7 +18,13 @@ const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).sli
 const device=(()=>{try{let d=localStorage.getItem('npi-device');if(!d){d=rid()+rid();localStorage.setItem('npi-device',d)}return d}catch(e){return rid()}})();
 const newCode=()=>'NPI-'+String(1000+Math.floor(Math.random()*9000));
 const normCode=s=>{const d=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^NPI/,'');return d?'NPI-'+d:''};
-const NEW_CANVAS=(question,label,template,opts)=>({expiresAt:(opts&&opts.keep)?null:new Date(Date.now()+30*864e5).toISOString(),code:newCode(),question,label:label||'',template:template||'blank',step:0,open:true,visibility:'private',allowMove:true,mode:'free',showTakeaways:false,layout:{},hidden:[],themes:null,summary:null,createdAt:now()});
+const NEW_CANVAS=(question,label,template,opts)=>({expiresAt:(opts&&opts.keep)?null:new Date(Date.now()+30*864e5).toISOString(),code:newCode(),question,label:label||'',template:template||'blank',step:0,open:true,visibility:'private',allowMove:true,mode:'free',showTakeaways:false,marking:false,layout:{},hidden:[],themes:null,summary:null,createdAt:now()});
+const cleanMark=m=>{const n=v=>Math.round((+v||0)*10)/10,c=['ink','coral','teal'].includes(m.c)?m.c:'ink',id=String(m.id||'').replace(/[^a-z0-9]/gi,'').slice(0,24),o={id,kind:m.kind,c};
+ if(!id)return null;
+ if(m.kind==='pen'||m.kind==='hl'){o.pts=(Array.isArray(m.pts)?m.pts:[]).slice(0,1500).map(p=>[n(p[0]),n(p[1])]);return o.pts.length?o:null}
+ if(m.kind==='text'){Object.assign(o,{x:n(m.x),y:n(m.y),t:String(m.t||'').slice(0,400),b:!!m.b,sz:['s','m','l'].includes(m.sz)?m.sz:'m'});return o.t?o:null}
+ if(m.kind==='arrow'){const e=p=>({x:n(p&&p.x),y:n(p&&p.y),k:p&&p.k?String(p.k).slice(0,40):null});Object.assign(o,{a:e(m.a),b:e(m.b),bend:n(m.bend)});return o}
+ return null};
 
 /* ---------- AI instructions (the same text is used by api/ai.php) ---------- */
 const RULES=`You are working with sticky notes posted live at a Next Pattern Intel session.
@@ -65,6 +73,12 @@ function LocalStore(ns){const K=ns||'npi-postit-v2';const bc=('BroadcastChannel'
   async updateNote(cid,key,p){const n=st.notes.find(x=>x.key===key&&x.canvasId===cid);if(!n)throw new Error('Note not found');Object.assign(n,{text:p.text,colour:p.colour,zone:p.zone??n.zone});save()},
   async deleteNote(cid,key){st.notes=st.notes.filter(x=>!(x.key===key&&x.canvasId===cid));save()},
   async approveNote(cid,key){const n=st.notes.find(x=>x.key===key&&x.canvasId===cid);if(n){n.pending=false;save()}},
+  watchMarks(cid,cb){return watch(()=>cb(Object.values((st.marks||{})[cid]||{}).map(m=>({...m,mine:m.device===device,by:String(m.device||'').slice(0,8)}))))},
+  async putMark(cid,m){m=cleanMark(m);if(!m)return;st.marks=st.marks||{};const all=st.marks[cid]=st.marks[cid]||{},old=all[m.id];all[m.id]={...m,device:old?old.device:device,at:now()};save()},
+  async deleteMark(cid,id){if(st.marks&&st.marks[cid]){delete st.marks[cid][id];save()}},
+  async listTemplates(){return Object.values(st.templates||{})},
+  async saveTemplate(t){st.templates=st.templates||{};const id=t.id||('c'+rid());st.templates[id]={...t,id,updatedAt:now()};save();return id},
+  async deleteTemplate(id){if(st.templates){delete st.templates[id];save()}},
   async ai(){throw new Error('AI is not connected in the offline preview.')}}}
 
 /* ---------- ArtifactStore (claude.ai live preview) ---------- */
@@ -88,6 +102,13 @@ function ArtifactStore(db,user,sample){let uid=null;
   async updateNote(cid,key,p){const d=await this._noteDoc(key);Object.assign(d.items[d.i],{text:p.text,colour:p.colour,zone:p.zone??d.items[d.i].zone??null});try{await d.ref.set({items:d.items})}catch(e){throw new Error('Only the author or a host can edit this note.')}},
   async deleteNote(cid,key){const d=await this._noteDoc(key);d.items.splice(d.i,1);try{await d.ref.set({items:d.items})}catch(e){throw new Error('Only the author or a host can delete this note.')}},
   async approveNote(cid,key){const d=await this._noteDoc(key);d.items[d.i].pending=false;try{await d.ref.set({items:d.items})}catch(e){throw new Error('Only hosts can approve notes.')}},
+  watchMarks(cid,cb){return db.collection('marks').where('canvasId','==',cid).onSnapshot(s=>cb(s.docs.map(d=>{const x=d.data();return {...x,id:d.id,mine:x.by===uid,by:String(x.by||'').slice(0,8)}})),()=>cb([]))},
+  async putMark(cid,m){m=cleanMark(m);if(!m)return;const ref=db.doc('marks/'+m.id);let by=uid;try{const cur=await ref.get();if(cur.exists)by=cur.data().by||uid}catch(e){}
+   try{await ref.set({...m,canvasId:cid,by,at:now()})}catch(e){throw new Error('Marking is not allowed for your access level here.')}},
+  async deleteMark(cid,id){try{await db.doc('marks/'+id).delete()}catch(e){throw new Error('Only the author or a host can erase this.')}},
+  async listTemplates(){try{const s=await db.collection('templates').get();return s.docs.map(d=>({...d.data(),id:d.id}))}catch(e){return []}},
+  async saveTemplate(t){const id=t.id||('c'+rid());await db.doc('templates/'+id).set({...t,id,updatedAt:now()});return id},
+  async deleteTemplate(id){await db.doc('templates/'+id).delete()},
   async ai(kind,c,notes){const raw=await sample.json(aiInput(kind,c.question,notes,zonesOf(c)),{modelTier:'default'});return cleanAI(kind,raw,notes)},
   async json(prompt){if(!sample)throw new Error('AI is not connected in this preview.');return sample.json(prompt,{modelTier:'default'})}}}
 
@@ -112,9 +133,15 @@ function ApiStore(base){const P=CFG.pollMs||3000;
   async updateNote(cid,key,p){await req('notes.php?canvas='+encodeURIComponent(cid)+'&key='+encodeURIComponent(key),{method:'PATCH',body:JSON.stringify({device,text:p.text,colour:p.colour,zone:p.zone||null})})},
   async deleteNote(cid,key){await req('notes.php?canvas='+encodeURIComponent(cid)+'&key='+encodeURIComponent(key)+'&device='+encodeURIComponent(device),{method:'DELETE'})},
   async approveNote(cid,key){await req('notes.php?canvas='+encodeURIComponent(cid)+'&key='+encodeURIComponent(key),{method:'PATCH',body:JSON.stringify({approve:true})})},
+  watchMarks(cid,cb){return poll(async()=>(await req('marks.php?canvas='+encodeURIComponent(cid)+'&device='+device)).marks,cb)},
+  async putMark(cid,m){m=cleanMark(m);if(!m)return;await req('marks.php',{method:'POST',body:JSON.stringify({canvas:cid,device,mark:m})})},
+  async deleteMark(cid,id){await req('marks.php?canvas='+encodeURIComponent(cid)+'&id='+encodeURIComponent(id)+'&device='+encodeURIComponent(device),{method:'DELETE'})},
+  async listTemplates(){return (await req('templates.php')).templates},
+  async saveTemplate(t){return (await req('templates.php'+(t.id?'?id='+encodeURIComponent(t.id):''),{method:t.id?'PATCH':'POST',body:JSON.stringify({template:t})})).id},
+  async deleteTemplate(id){await req('templates.php?id='+encodeURIComponent(id),{method:'DELETE'})},
   async ai(kind,c){return (await req('ai.php',{method:'POST',body:JSON.stringify({canvas:c.id,kind,zones:zonesOf(c)||{}})})).result}}}
 
-window.NPIStore={async open(){
+window.NPIStore={cleanMark,async open(){
  if(CFG.api)return ApiStore(CFG.api.replace(/\/?$/,'/'));
  if(window.claude&&window.claude.use){const db=await window.claude.use('db');if(db){const user=await window.claude.use('user');const sample=await window.claude.use('sample');return ArtifactStore(db,user,sample)}}
  return LocalStore()},

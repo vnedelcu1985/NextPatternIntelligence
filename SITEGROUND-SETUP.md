@@ -119,3 +119,15 @@ To update the site from a new zip:
 ## Email for the Let's talk form
 
 Create **hello@nextpatternintelligence.com** in **Site Tools → Email** (a forwarder to your usual inbox is enough). The form sends there with PHP mail(). To send through the mailbox itself, add the optional `smtp` block from `config.example.php` to `config.php`.
+
+## Updates since launch: database changes
+Each update that changes the database ships a `db/migrate-YYYY-MM-DD.sql`. Run each one once, in order, in phpMyAdmin (SQL tab):
+- `migrate-2026-12-06.sql` (done)
+- `migrate-2026-12-07.sql`: intake codes, emails and link times, case file owners and team links, markings, the canvas editor, intake counts.
+
+## Emails from the intake (7 December 2026)
+The intake sends a thank-you email to the person (when they give an email) and tells the hosts about every finished intake.
+Add to `api/config.php`:
+- `'notify' => ['valentin@…', 'oksana@…']`: who hears about each finished intake (your real addresses).
+- `'site_url' => 'https://www.nextpatternintelligence.com/'`: the address used for links in emails.
+- `'smtp' => [...]` as in `config.example.php`, with hello@nextpatternintelligence.com set up as a real mailbox. With SPF and DKIM on (SiteGround → Email → Authentication), emails are far less likely to land in spam.
