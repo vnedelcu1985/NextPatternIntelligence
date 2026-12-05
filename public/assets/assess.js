@@ -105,7 +105,14 @@
 
   /* ---------------- state ---------------- */
   const KEY = 'npi-assess-v2', RKEY = 'npi-assess-result-v2';
-  let st = store(KEY) || { ver: 'quick', profile: { type: 'business' }, ans: {}, block: {}, step: 0, person: { name: '', email: '' } };
+  const fresh = () => ({ ver: 'quick', profile: { type: 'business' }, ans: {}, block: {}, step: 0, person: { name: '', email: '' } });
+  let st = store(KEY) || fresh();
+  // an intake someone started and left: they choose to continue or start over
+  const inProgress = () => (st.step || 0) > 0 || Object.keys(st.ans || {}).length > 0;
+  let resumed = false;
+  // back to an intake from its results ("Adjust answers", "Take the full intake")
+  const restore = (r, ver) => { st = { ...fresh(), ver: ver || r.ver, profile: { ...(r.profile || {}) }, ans: { ...(r.ans || {}) }, block: JSON.parse(JSON.stringify(r.block || {})), person: { ...(r.person || { name: '', email: '' }) }, keep: !!(r.saved && r.saved.keep), step: ver ? 0 : 1 }; resumed = true; save(); };
+  const startOver = el => { const team = st.team; st = fresh(); if (team) st.team = team; resumed = true; save(); form(el); window.scrollTo({ top: 0 }); };
   const save = () => store(KEY, st);
   const pubWords = () => st.profile.type !== 'business';
   const healthIds = LAYERS.flatMap(L => LENS.map(x => L.k + x.k));
@@ -289,6 +296,14 @@
 
   function form(el) {
     if (st.step == null || st.step >= secs().length) st.step = 0;
+    if (!resumed && inProgress()) {
+      const S0 = secs(), done0 = Object.keys(st.ans || {}).length;
+      el.innerHTML = `<div class="assess wiz"><p class="eyebrow2">A starting read · where to look first</p><h1>Next Pattern <span class="pk">${TOOL}</span></h1>
+        <div class="panel aresume"><h2>You have an intake in progress</h2><p style="margin:0 0 16px">${st.ver === 'full' ? 'Full' : 'Quick'} intake · ${done0} ${done0 === 1 ? 'answer' : 'answers'} so far · you were on <b>${esc(S0[Math.min(st.step || 0, S0.length - 1)][1])}</b>. Your answers are kept in this browser only.</p>
+        <div class="rbtns"><button class="btn solid" type="button" id="aCont">Continue where I left off</button><button class="btn" type="button" id="aNew">Start over</button></div></div></div>`;
+      $('aCont').onclick = () => { resumed = true; form(el); }; $('aNew').onclick = () => startOver(el); return;
+    }
+    resumed = true;
     st.person = st.person || { name: '', email: '' };
     const S = secs(), i = st.step, k = S[i][0], full = st.ver === 'full', P = st.profile, pub = pubWords(), last = i === S.length - 1;
     let body = '';
@@ -331,7 +346,7 @@
       <nav class="wsteps" aria-label="Sections">${S.map(([sk, n], j) => `<button type="button" data-go="${j}" ${j === i ? 'aria-current="step"' : ''} class="${j < i ? 'done' : ''}"><i>${j === 0 ? '•' : j}</i><span>${n}</span></button>`).join('')}</nav>
       <p class="wstat">Section ${i + 1} of ${S.length} · <b>${S[i][1]}</b>${i > 0 ? ` · <span id="wDone"></span>` : ''}</p>
       <section class="panel wpane" id="wPane">${body}</section>
-      <div class="wnav"><button class="btn" type="button" id="wBack" ${i === 0 ? 'hidden' : ''}>‹ Back</button>${i === 0 ? '<button class="btn quiet" id="aEx" type="button">Fill with an example</button>' : ''}<span class="aerr" id="aErr" role="alert"></span>
+      <div class="wnav"><button class="btn" type="button" id="wBack" ${i === 0 ? 'hidden' : ''}>‹ Back</button>${i === 0 && !(window.NPI_CONFIG || {}).api ? '<button class="btn quiet" id="aEx" type="button">Fill with an example</button>' : ''}${inProgress() ? '<button class="btn quiet" id="wClear" type="button">Start over</button>' : ''}<span class="aerr" id="aErr" role="alert"></span>
         <button class="btn solid" id="wNext" type="button">${last ? 'See where to look first' : i === 0 ? 'Start' : 'Next ›'}</button></div>
     </div>`;
     const done = () => { const ids = secItems(k), d = $('wDone'); if (d) d.textContent = `${ids.filter(id => st.ans[id] != null).length} of ${ids.length} answered`; };
@@ -374,9 +389,10 @@
       stat('done');
       try { if (window.NPICases) r.saved = await NPICases.submit(r, st, { website: st.hp || '', t: Date.now() - shownAt }); }
       catch (e) { r.saveError = e.message || 'Your results couldn’t be saved, so there is no link this time.'; }
-      store(RKEY, r); st.step = 0; save(); location.hash = 'results'; };
+      r.person = { ...st.person }; store(RKEY, r); st = fresh(); resumed = false; save(); location.hash = 'results'; };
     const back = () => { if (i > 0) go(i - 1); };
     $('wNext').onclick = next; $('wBack').onclick = back;
+    if ($('wClear')) { let armed = false; $('wClear').onclick = () => { const b = $('wClear'); if (!armed) { armed = true; b.textContent = 'Tap again to clear everything'; b.classList.add('arm'); setTimeout(() => { armed = false; if (b.isConnected) { b.textContent = 'Start over'; b.classList.remove('arm'); } }, 3000); return; } startOver(el); }; }
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const j = +b.dataset.go; if (j <= i) return go(j); if (!check()) return;
       for (let x = i + 1; x < j; x++) if (secItems(secs()[x][0]).some(id => st.ans[id] == null)) return go(x); go(j); });
     if ($('aEx')) $('aEx').onclick = () => { const keep = { person: st.person, team: st.team }; st = JSON.parse(JSON.stringify(EXAMPLE)); Object.assign(st, keep); st.step = 0; save(); form(el); };
@@ -448,7 +464,7 @@
           : own ? `<div><h3>Go further</h3><p style="margin:0 0 12px">The full intake adds decision rights, value detail, readiness, and what gets in the way in each layer. It narrows the range, but it is still one person’s view.</p><button class="btn" data-full type="button">Take the full intake</button></div>` : ''}</div>`]
     ];
     if (own) parts.push(['Keep this and next step', `<div class="rgrid"><div class="rkeep"></div><div class="rtalk"><h3>Want someone to help you understand this?</h3><p style="margin:0 0 14px">We can walk through it with you, look deeper with your team and tell you what we see. No pitch: just a conversation.</p><a class="btn solid" href="#talk">Talk to us</a>
-        <div class="rbtns" style="margin-top:18px"><a class="btn quiet" href="#assess">Adjust answers</a>${!full ? '<button class="btn quiet" data-full type="button">Take the full intake</button>' : ''}</div></div></div>`]);
+        <div class="rbtns" style="margin-top:18px"><button class="btn quiet" type="button" data-adjust>Adjust answers</button>${!full ? '<button class="btn quiet" data-full type="button">Take the full intake</button>' : ''}</div></div></div>`]);
     el.innerHTML = `<div class="ares">
       <div class="rhead"><div><p class="small" style="margin:0 0 8px">${esc(r.name)}${meta ? ' · ' + meta : ''}</p><h1>${opts.host || opts.client ? 'The intake' : 'Where to look first'}</h1></div>
         ${r.saved && r.saved.code ? `<p class="rcode">Intake code <b>${esc(r.saved.code)}</b></p>` : ''}</div>
@@ -468,8 +484,9 @@
     el.querySelectorAll('.rpnav [data-step]').forEach(b => b.onclick = () => { show(cur + +b.dataset.step); toTop(); });
     swipe(el.querySelector('.rparts'), () => { if (cur < N - 1) { show(cur + 1); toTop(); } }, () => { if (cur > 0) { show(cur - 1); toTop(); } });
     show(0);
-    const goF = () => { st.ver = 'full'; st.step = 0; save(); location.hash = 'assess'; };
+    const goF = () => { restore(r, 'full'); location.hash = 'assess'; };
     el.querySelectorAll('[data-full]').forEach(b => b.onclick = goF);
+    el.querySelectorAll('[data-adjust]').forEach(b => b.onclick = () => { restore(r); location.hash = 'assess'; });
     if (own && window.NPICases) NPICases.keepBox(el.querySelector('.rkeep'), r, x => store(RKEY, x));
   }
 
@@ -488,6 +505,6 @@
 
   // a level (1 Costs building up to 4 Flowing) from a score out of 100, used to compare the intake with the host's own read
   const levelOf = v => v == null ? null : window.NPIRubric.level(v);
-  window.NPIAssess = { last: () => store(RKEY), keepLast: r => store(RKEY, r), setTeam(t) { st.team = t; st.step = 0; save(); }, form, results, swipe, hero: el => stack(el, HERO, { ring: true, top: 'none', pct: true }), stack, compute, margin, range, LEVEL, levelOf, P100,
+  window.NPIAssess = { last: () => store(RKEY), keepLast: r => store(RKEY, r), setTeam(t) { if (inProgress() && !st.team) st = fresh(); st.team = t; st.step = 0; resumed = true; save(); }, form, results, swipe, hero: el => stack(el, HERO, { ring: true, top: 'none', pct: true }), stack, compute, margin, range, LEVEL, levelOf, P100,
     LAYERS, LENS, CAUSES, ZONES, ROOM, TOOL, SAMPLES, EXAMPLE, mk, BLURB, get state() { return st; } };
 })();
