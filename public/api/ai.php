@@ -8,7 +8,7 @@ $b = body(); $cid = str($b['canvas'] ?? '', 24); $kind = ($b['kind'] ?? '') === 
 $c = load_canvas($cid); if (!$c) fail('Canvas not found', 404);
 if (!$CFG['gemini_api_key']) fail('AI is not configured on the server', 503);
 
-$st = db()->prepare('SELECT n.id, n.text, COALESCE(p.zone, n.zone) AS zone FROM postit_notes n LEFT JOIN postit_positions p ON p.note_id = n.id WHERE n.canvas_id = ? ORDER BY n.id LIMIT 800');
+$st = db()->prepare('SELECT n.id, n.text, COALESCE(p.zone, n.zone) AS zone FROM postit_notes n LEFT JOIN postit_positions p ON p.note_id = n.id WHERE n.canvas_id = ? AND n.pending = 0 ORDER BY n.id LIMIT 800');
 $st->execute([$cid]); $hidden = array_flip($c['hidden'] ?? []); $notes = [];
 foreach ($st as $r) if (!isset($hidden[(string)$r['id']])) $notes[] = ['key' => (string)$r['id'], 'text' => preg_replace('/\s+/', ' ', $r['text']), 'zone' => zone_key($r['zone'])];
 if (count($notes) < 3) fail('Needs at least 3 notes');

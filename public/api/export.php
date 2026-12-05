@@ -3,7 +3,7 @@
 require __DIR__ . '/lib.php';
 require_host();
 $cid = str($_GET['canvas'] ?? '', 24); $c = load_canvas($cid); if (!$c) fail('Canvas not found', 404);
-$st = db()->prepare('SELECT id, text, name, colour, created_at FROM postit_notes WHERE canvas_id = ? ORDER BY id');
+$st = db()->prepare('SELECT id, text, name, colour, pending, created_at FROM postit_notes WHERE canvas_id = ? ORDER BY id');
 $st->execute([$cid]); $notes = $st->fetchAll(); $hidden = array_flip($c['hidden'] ?? []);
 if (($_GET['format'] ?? 'json') === 'csv') {
   header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="postit-' . $cid . '.csv"');

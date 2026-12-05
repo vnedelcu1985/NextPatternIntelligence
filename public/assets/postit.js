@@ -1,4 +1,4 @@
-/* Post-it Intel · module inside the Next Pattern Intelligence site
+/* Next Pattern Sticky · module inside the Next Pattern Intelligence site
    The site's router calls PostIt.show(element, route): 'host' (inside the Studio) · 'join-<id>' (phones) · 'wall-<id>' (big screen) · 'view-<id>' (public page).
    In the interface each question is a "wall"; in the code and database it is still a "canvas".
    One canvas = one question. Names show only on private canvases; public canvases never show names. */
@@ -11,15 +11,18 @@ let app=null,embedded=true;let store=null,caps={},unsubs=[],timers=[];
 const stop=()=>{unsubs.forEach(u=>{try{u&&u()}catch(e){}});unsubs=[];timers.forEach(clearInterval);timers=[]};
 const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2000)};
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem('npi-'+k);localStorage.setItem('npi-'+k,v)}catch(e){return null}};
-const brand=`<a class="brand" href="#home"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#FBFBFA" stroke="#E3E6EA" stroke-width="2"/><path fill="#454545" d="M10.5 45V19h4.9l8.7 14.5V19h4.6v26h-4.8L15.1 30.3V45h-4.6z"/><path fill="#E98973" d="M31.4 45V19h8.7c4.8 0 7.9 3 7.9 7.6c0 4.5-3.1 7.6-7.9 7.6h-4V45h-4.7zm4.7-15h3.7c2.2 0 3.6-1.3 3.6-3.4c0-2.1-1.4-3.4-3.6-3.4h-3.7V30z"/><path fill="#658EA9" d="M50 45V19h4.8v26H50z"/></svg><span>Post-it <span class="pk">Intel</span><small>Next Pattern Intelligence</small></span></a>`;
+const brand=`<a class="brand" href="#home"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#FBFBFA" stroke="#E3E6EA" stroke-width="2"/><path fill="#454545" d="M10.5 45V19h4.9l8.7 14.5V19h4.6v26h-4.8L15.1 30.3V45h-4.6z"/><path fill="#E98973" d="M31.4 45V19h8.7c4.8 0 7.9 3 7.9 7.6c0 4.5-3.1 7.6-7.9 7.6h-4V45h-4.7zm4.7-15h3.7c2.2 0 3.6-1.3 3.6-3.4c0-2.1-1.4-3.4-3.6-3.4h-3.7V30z"/><path fill="#658EA9" d="M50 45V19h4.8v26H50z"/></svg><span>Next Pattern <span class="pk">Sticky</span><small>Next Pattern Intelligence</small></span></a>`;
 const base=()=>(CFG.publicUrl||location.href.split('#')[0]);
 const link=(kind,id)=>base()+'#'+kind+'-'+id;
-const shown=(c,notes)=>notes.filter(n=>!(c.hidden||[]).includes(n.key));
+// moderation: notes posted to a checked wall wait for a host; the person who posted sees theirs, marked as waiting
+const moderated=c=>!!c&&(c.moderate!=null?!!c.moderate:c.visibility==='public');
+const shown=(c,notes)=>notes.filter(n=>!(c.hidden||[]).includes(n.key)&&(!n.pending||n.mine));
+const CUR={};   // the latest copy of each wall, so posting knows whether a note must wait
 const showNames=c=>c.visibility!=='public';
 const hash=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967295};
 const rnd=(key,salt)=>hash(key+'|'+salt);
 function qrSVG(text){if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let p='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x} ${y}h1v1h-1z`;return `<svg viewBox="-2 -2 ${n+4} ${n+4}" role="img" aria-label="QR code to join this wall"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${p}" fill="#262626"/></svg>`}
-const noteHTML=(n,names,c,edit)=>`<div class="note ${COLS.includes(n.colour)?n.colour:'c1'}" data-k="${esc(n.key)}">${esc(n.text)}${names&&n.name?`<span class="by">${esc(n.name)}</span>`:''}${edit?`<button type="button" class="nedit" data-edit="${esc(n.key)}" aria-label="Edit this note">Edit</button>`:''}</div>`;
+const noteHTML=(n,names,c,edit)=>`<div class="note ${COLS.includes(n.colour)?n.colour:'c1'}${n.pending?' pend':''}" data-k="${esc(n.key)}">${n.pending?'<span class="pendtag">Waiting for approval</span>':''}${esc(n.text)}${names&&n.name?`<span class="by">${esc(n.name)}</span>`:''}${edit?`<button type="button" class="nedit" data-edit="${esc(n.key)}" aria-label="Edit this note">Edit</button>`:''}</div>`;
 /* who may edit: the note's author (same phone or browser) and hosts */
 const canEdit=(c,n)=>!!c&&(caps.host||n.mine);
 const editOpts=(id,n)=>({text:n.text,colour:n.colour,zone:n.zone,
@@ -40,9 +43,10 @@ const tplOf=c=>NPITemplates.get(c&&c.template);
 const stepOf=c=>{const T=tplOf(c);if(T.mode!=='steps'||!T.steps)return null;const i=Math.max(0,Math.min(T.steps.length-1,c.step||0));return {i,n:T.steps.length,z:T.zones.find(z=>z.k===T.steps[i])}};
 function compOpts(c){const T=tplOf(c),st=stepOf(c),anon={anonymousOnly:!!caps.practice};
  if(st)return {...anon,eyebrow:`Step ${st.i+1} of ${st.n}`,question:st.z.q,sub:c.question,live:isOpen(c)?'open':'closed',zones:null,fixedZone:true,zone:st.z.k,zoneName:st.z.n,legend:T.legend||null,namesShown:showNames(c)};
- return {...anon,eyebrow:c.label||(T.zones?T.name:'Post-it Intel'),question:c.question,sub:T.zones?'':'One idea per note, as many as you like.',live:isOpen(c)?'open':'closed',
+ return {...anon,eyebrow:c.label||(T.zones?T.name:'Next Pattern Sticky'),question:c.question,sub:T.zones?'':'One idea per note, as many as you like.',live:isOpen(c)?'open':'closed',
   zones:T.zones?T.zones.map(({k,n,q})=>({k,n,q})):null,fixedZone:false,legend:T.legend||null,namesShown:showNames(c)}}
-const postTo=(id,spot)=>async p=>{const key=await store.addNote(id,{text:p.text,name:p.name,colour:p.colour,zone:p.zone||null});
+const postTo=(id,spot)=>async p=>{const wait=moderated(CUR[id])&&!caps.host;const key=await store.addNote(id,{text:p.text,name:p.name,colour:p.colour,zone:p.zone||null,pending:wait});
+ if(wait)setTimeout(()=>toast('Sent. It shows on the wall once a host approves it.'),400);
  if(key&&spot.xy){const {x,y}=spot.xy;spot.xy=null;try{await store.moveNote(id,key,x,y,p.zone||null)}catch(e){}}};
 const tsCtl=()=>`<div class="tsz" role="group" aria-label="Text size"><button type="button" data-ts="-" aria-label="Smaller text">A−</button><button type="button" data-ts="+" aria-label="Larger text">A+</button></div>`;
 const wireTs=(root,after)=>root.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{NPISticky.setTextSize(NPISticky.textSize()+(b.dataset.ts==='+'?.25:-.25));after&&after()});
@@ -50,11 +54,12 @@ const wireTs=(root,after)=>root.querySelectorAll('[data-ts]').forEach(b=>b.oncli
 /* desktop and laptop: the live wall fills the screen; the posting form slides in from the right */
 function joinDesktop(id){let c=null;const spot={xy:null};NPISticky.setTextSize(NPISticky.textSize());
  app.innerHTML=`<div class="dj"><div class="djtop"><a class="btn quiet" href="${BACK.href}" id="djback">← ${BACK.label}</a><div class="djq"><p class="small" id="dl" style="margin:0"></p><h1 id="dq"></h1><p class="small" id="dsub" style="margin:4px 0 0"></p></div>
-  <div class="djmeta"><span id="ds"></span><span class="small" id="dc"></span>${tsCtl()}<button class="btn solid" id="djadd" type="button">+ Add a note</button></div></div>
+  <div class="djmeta"><span id="ds"></span><span class="small" id="dc"></span>${tsCtl()}<button class="btn quiet" id="djpr" type="button">Print</button><button class="btn solid" id="djadd" type="button">+ Add a note</button></div></div>
   <div class="djstage" id="djstage"><div class="board" id="pboard"></div></div><p class="small djhint" id="djhint"></p></div>`;
  $('#djback').onclick=e=>{e.preventDefault();goBack(BACK.href.slice(1))};wireTs(app);
  let B=null;const P=NPISticky.panel($('#djstage'),{onPost:postTo(id,spot),onToggle:o=>{$('#djadd').hidden=o;B&&B.setInset(o?Math.min(424,$('#djstage').clientWidth*.45):0)}});
  $('#djadd').onclick=()=>isOpen(c)&&P.open(compOpts(c));
+ $('#djpr').onclick=()=>B&&B.print();
  B=mountBoard($('#pboard'),id,(x,vis)=>{const first=!c;c=x;if(!c){$('#dq').textContent='This wall was not found';return}const st=stepOf(c);
   $('#dl').textContent=st?`Step ${st.i+1} of ${st.n} · ${st.z.n}`:(c.label||'');$('#dq').textContent=st?st.z.q:c.question;$('#dsub').textContent=st?c.question:'';
   $('#ds').innerHTML=statusPill(c);$('#dc').textContent=vis.length+(vis.length===1?' note':' notes');
@@ -91,7 +96,7 @@ function joinPhone(id){let c=null,notes=[],limit=40,mineOnly=false,B=null;NPISti
  function paintList(){if(!c)return;let ns=shown(c,notes).slice().reverse();if(mineOnly)ns=ns.filter(n=>n.mine);$('#cnt').textContent=shown(c,notes).length;
   $('#lg').innerHTML=listHTML(c,ns.slice(0,limit),showNames(c),mineOnly);
   $('#lc').textContent=ns.length?`${Math.min(limit,ns.length)} of ${ns.length}${mineOnly?' of yours':''}`:(mineOnly?'You have not posted yet':'No notes yet');checkMore()}
- unsubs.push(store.watchCanvas(id,x=>{c=x;paintTop();paintList()}));
+ unsubs.push(store.watchCanvas(id,x=>{CUR[id]=x;c=x;paintTop();paintList()}));
  unsubs.push(store.watchNotes(id,ns=>{notes=ns;paintList()}));
 }
 /* the Wall list: grouped by field or layer on canvases, by theme after AI grouping, newest first otherwise */
@@ -118,10 +123,10 @@ function mountBoard(el,id,onCanvas,opts={}){ /* returns the board, so screens ca
   B.render({notes:vis,moves:mv,template:T.zones?T:null,step:st?st.i:null,seed:id,themes:c.mode==='grouped'&&c.themes?c.themes.themes:null,
    overlay:(!vis.length?`<div class="empty-wall"><div><h2>Waiting for the first note</h2><p>Notes appear here as people post them.</p></div></div>`:'')+
     (c.showTakeaways&&c.summary?`<div class="takeaways"><h3>What the room is saying</h3><p>${esc(c.summary.summary)}</p><ul>${c.summary.takeaways.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'')})};
- unsubs.push(store.watchCanvas(id,x=>{c=x;if(!c){el.innerHTML='<div class="empty-wall"><h2>This wall was not found</h2></div>';onCanvas&&onCanvas(null,[]);return}paint()}));
+ unsubs.push(store.watchCanvas(id,x=>{CUR[id]=x;c=x;if(!c){el.innerHTML='<div class="empty-wall"><h2>This wall was not found</h2></div>';onCanvas&&onCanvas(null,[]);return}paint()}));
  unsubs.push(store.watchNotes(id,ns=>{notes=ns;paint()}));
  unsubs.push(store.watchMoves(id,m=>{moves=m||{};B.clearPending();paint()}));
- B.note=k=>notes.find(n=>n.key===k);B.wall=()=>c;
+ B.note=k=>notes.find(n=>n.key===k);B.wall=()=>c;B.print=o=>c&&window.NPIPrint&&NPIPrint.wall(c,shown(c,notes).filter(n=>!n.pending),Object.assign({moves},o||{}));
  return B;
 }
 const goBack=fallback=>{if(history.length>1)history.back();else location.hash=fallback};
@@ -129,7 +134,7 @@ const goBack=fallback=>{if(history.length>1)history.back();else location.hash=fa
 /* =============== WALL (the room's screen: viewer only) =============== */
 function wall(id){
  app.innerHTML=`<div class="wallpage" id="wp"><div class="whead"><div><a class="btn quiet back" id="wback" href="#studio">← Back</a><p class="small" id="wl" style="margin:8px 0 4px"></p><h1 id="wq"></h1><div class="wmeta"><span id="ws"></span><span class="small" id="wc"></span><span class="wsteps" id="wsteps" hidden><button class="btn quiet" data-step="-1" type="button">‹ Previous step</button><button class="btn solid" data-step="1" type="button">Next step ›</button></span></div></div>
- <div class="wside"><div class="wbtns"><button class="btn quiet" id="wqrb" type="button">QR code</button><button class="btn quiet" id="fs" type="button">Full screen</button><button class="btn solid" id="wadd" type="button">+ Add a note</button></div><div class="qrbox"><span id="wqr"></span>Scan to add your note<b class="code" id="wcode"></b></div></div></div><div class="wstage" id="wstage"><div class="board" id="pboard" aria-live="off"></div></div>
+ <div class="wside"><div class="wbtns"><button class="btn quiet" id="wqrb" type="button">QR code</button><button class="btn quiet" id="fs" type="button">Full screen</button><button class="btn quiet" id="wpr" type="button">Print</button><button class="btn solid" id="wadd" type="button">+ Add a note</button></div><div class="qrbox"><span id="wqr"></span>Scan to add your note<b class="code" id="wcode"></b></div></div></div><div class="wstage" id="wstage"><div class="board" id="pboard" aria-live="off"></div></div>
  <div class="qrpop" id="qrpop" role="dialog" aria-modal="true" aria-label="Join this wall" hidden><div class="qrcard"><button type="button" class="cclose" id="qrx" aria-label="Close">✕</button><div id="qrbig"></div><p>Scan to add your note</p><b class="code" id="qrcode2"></b></div></div></div>`;
  $('#qrbig').innerHTML=qrSVG(link('join',id));
  const qp=$('#qrpop');$('#wqrb').onclick=()=>{qp.hidden=false;$('#qrx').focus()};$('#qrx').onclick=()=>qp.hidden=true;qp.onclick=e=>{if(e.target===qp)qp.hidden=true};
@@ -137,6 +142,7 @@ function wall(id){
  let wB=null;const spotW={xy:null};const WP=NPISticky.panel($('#wstage'),{onPost:postTo(id,spotW),onToggle:o=>{$('#wadd').hidden=o;wB&&wB.setInset(o&&WIDE.matches?Math.min(424,$('#wstage').clientWidth*.45):0)}});
  $('#wadd').onclick=()=>{const c=wB&&wB.wall();if(isOpen(c))WP.open(compOpts(c));else toast('Posting is closed')};
  $('#wqr').innerHTML=qrSVG(link('join',id));
+ $('#wpr').onclick=()=>wB&&wB.print();
  $('#wback').onclick=e=>{e.preventDefault();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});goBack('studio')};
  const esc_=e=>{if(e.key!=='Escape'||document.fullscreenElement)return;if(!$('#qrpop').hidden){$('#qrpop').hidden=true;return}if(WP.isOpen||document.querySelector('.namepop:not([hidden])'))return;goBack('studio')};addEventListener('keydown',esc_);unsubs.push(()=>removeEventListener('keydown',esc_));
  $('#fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('#wp').requestFullscreen()}catch(e){toast('Full screen is not available here; use the browser\'s own full-screen key')}};
@@ -147,15 +153,29 @@ function wall(id){
   if(stepBtns){stepBtns.hidden=!st||!caps.host;if(st){stepBtns.querySelector('[data-step="-1"]').disabled=st.i===0;stepBtns.querySelector('[data-step="1"]').disabled=st.i===st.n-1}}$('#ws').innerHTML=statusPill(c);$('#wc').textContent=vis.length+(vis.length===1?' note':' notes');$('#wcode').textContent=c.code?'or enter code '+c.code:'';$('#qrcode2').textContent=c.code||''},{wheelPan:true,onOpen:k=>{const n=wB.note(k),c=wB.wall();if(n&&canEdit(c,n))WP.edit(editOpts(id,n),compOpts(c))},onAdd:(z,x,y)=>{const c=wB.wall();if(!isOpen(c))return;const st=stepOf(c);spotW.xy=x!=null?{x,y}:null;WP.open(Object.assign(compOpts(c),z&&!st?{zone:z}:{}))}});
 }
 
-/* =============== PUBLIC VIEW (read-only, never names) =============== */
-function view(id){let c=null,notes=[];
- const paint=()=>{if(!c){msg('This wall was not found');return}if(c.visibility!=='public'&&!caps.host){msg('This wall is private');return}
-  const vis=shown(c,notes),by=Object.fromEntries(vis.map(n=>[n.key,n]));
-  let body='';if(c.themes){c.themes.themes.forEach(t=>{const ns=t.noteIds.map(k=>by[k]).filter(Boolean);if(ns.length)body+=`<h2 style="font-size:22px;margin-top:22px">${esc(t.name)}</h2><p style="margin:0">${esc(t.summary)}</p><div class="vgrid">${ns.map(n=>noteHTML(n,false)).join('')}</div>`})}
-  else body=`<div class="vgrid">${vis.map(n=>noteHTML(n,false)).join('')}</div>`;
-  app.innerHTML=`${c.visibility!=='public'&&caps.host?'<div class="notice">Preview for hosts: this wall is private, so this page is not visible to anyone else.</div>':''}<div class="pview"><a class="btn quiet" href="#postit" id="vback">← Post-it Intel</a><p class="small" style="margin:24px 0 4px">${esc(c.label||'')}</p><h1 style="font-size:clamp(30px,4vw,46px)">${esc(c.question)}</h1><p class="small">${vis.length} notes · names are never shown</p>
-  ${c.summary?`<div class="panel" style="margin:18px 0"><h2 style="font-size:20px">What people said</h2><p>${esc(c.summary.summary)}</p><ul>${c.summary.takeaways.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}${body}</div>`};
- unsubs.push(store.watchCanvas(id,x=>{c=x;paint()}));unsubs.push(store.watchNotes(id,ns=>{notes=ns;paint()}));
+/* =============== PUBLIC VIEW (never names): anyone with the page can read it and, while posting is open, add a note.
+   On a checked wall (public walls by default) new notes wait for a host before anyone else sees them. =============== */
+function view(id){let c=null,notes=[],VP=null;
+ app.innerHTML=`<div id="vnote"></div><div class="pview"><a class="btn quiet" href="#postit" id="vback">← Next Pattern Sticky</a><div id="vhead"></div><div id="vbody"></div></div>`;
+ const spot={xy:null};
+ const paint=()=>{if(!c){app.querySelector('.pview').innerHTML='<p class="small" style="padding:40px 0">This wall was not found.</p>';return}
+  if(c.visibility!=='public'&&!caps.host){app.querySelector('.pview').innerHTML='<p class="small" style="padding:40px 0">This wall is private.</p>';return}
+  if(!VP)VP=NPISticky.panel(document.body,{onPost:postTo(id,spot),onToggle:o=>{const b=$('#vadd');if(b)b.hidden=o}});
+  VP.update(compOpts(c));
+  const vis=shown(c,notes),live=vis.filter(n=>!n.pending),mine=vis.filter(n=>n.pending),by=Object.fromEntries(live.map(n=>[n.key,n]));
+  $('#vnote').innerHTML=c.visibility!=='public'&&caps.host?'<div class="notice">Preview for hosts: this wall is private, so this page is not visible to anyone else.</div>':'';
+  $('#vhead').innerHTML=`<p class="small" style="margin:24px 0 4px">${esc(c.label||'')}</p><h1 style="font-size:clamp(30px,4vw,46px)">${esc(c.question)}</h1>
+   <div class="vbar"><p class="small" style="margin:0">${statusPill(c)} ${live.length} ${live.length===1?'note':'notes'} · names are never shown${moderated(c)?' · notes are checked before they show':''}</p>
+   <div class="controls">${isOpen(c)?'<button class="btn solid" id="vadd" type="button">+ Add a note</button>':''}<button class="btn quiet" id="vprint" type="button">Print</button></div></div>`;
+  if($('#vadd'))$('#vadd').onclick=()=>VP.open(compOpts(c));
+  $('#vprint').onclick=()=>window.NPIPrint&&NPIPrint.wall(c,live,{});
+  let body=mine.length?`<div class="panel vmine"><h3 style="font-size:18px">Your notes waiting for approval</h3><div class="vgrid">${mine.map(n=>noteHTML(n,false)).join('')}</div></div>`:'';
+  if(c.themes){const used=new Set();c.themes.themes.forEach(t=>{const ns=t.noteIds.map(k=>by[k]).filter(Boolean);ns.forEach(n=>used.add(n.key));if(ns.length)body+=`<h2 style="font-size:22px;margin-top:22px">${esc(t.name)}</h2><p style="margin:0">${esc(t.summary)}</p><div class="vgrid">${ns.map(n=>noteHTML(n,false)).join('')}</div>`});
+   const rest=live.filter(n=>!used.has(n.key));if(rest.length)body+=`<h2 style="font-size:22px;margin-top:22px">New since the themes</h2><div class="vgrid">${rest.map(n=>noteHTML(n,false)).join('')}</div>`}
+  else body+=`<div class="vgrid">${live.map(n=>noteHTML(n,false)).join('')}</div>`;
+  $('#vbody').innerHTML=`${c.summary?`<div class="panel" style="margin:18px 0"><h2 style="font-size:20px">What people said</h2><p>${esc(c.summary.summary)}</p><ul>${c.summary.takeaways.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}${body}`};
+ unsubs.push(store.watchCanvas(id,x=>{CUR[id]=x;c=x;paint()}));unsubs.push(store.watchNotes(id,ns=>{notes=ns;paint()}));
+ unsubs.push(()=>{if(VP){VP.close&&VP.close();document.querySelectorAll('body>.cpanel').forEach(p=>p.remove());VP=null}});
 }
 
 /* =============== HOST =============== */
@@ -176,18 +196,18 @@ function host(){let list=[],cur=null,c=null,notes=[],uC=null,uN=null,busy='',hos
   sel.disabled=!list.length;$('#wcount').textContent=list.length?list.length+(list.length===1?' wall':' walls'):'Create your first wall';
   sel.onchange=()=>sel.value&&pick(sel.value)};
  unsubs.push(store.watchCanvases(xs=>{list=xs;if(!xs.length)showNew(true);if(!cur&&xs[0])pick(xs[0].id);paintList()}));
- function pick(id){cur=id;paintList();uC&&uC();uN&&uN();uC=store.watchCanvas(id,x=>{c=x;paint()});uN=store.watchNotes(id,ns=>{notes=ns;paint()});unsubs.push(uC,uN)}
+ function pick(id){cur=id;paintList();uC&&uC();uN&&uN();uC=store.watchCanvas(id,x=>{CUR[id]=x;c=x;paint()});uN=store.watchNotes(id,ns=>{notes=ns;paint()});unsubs.push(uC,uN)}
  const save=async p=>{try{await store.saveCanvas(cur,p)}catch(err){toast(err.message||'Could not save')}};
  async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){toast('Copying is blocked here')}}
- function paint(){const P=$('#pane');if(!c){P.innerHTML='';return}if(!c.code&&!paint.coding){paint.coding=1;save({code:'NPI-'+String(1000+Math.floor(Math.random()*9000))}).finally(()=>paint.coding=0)}const hid=c.hidden||[],vis=shown(c,notes),people=new Map();
+ function paint(){const P=$('#pane');if(!c){P.innerHTML='';return}if(!c.code&&!paint.coding){paint.coding=1;save({code:'NPI-'+String(1000+Math.floor(Math.random()*9000))}).finally(()=>paint.coding=0)}const hid=c.hidden||[],waiting=notes.filter(n=>n.pending&&!hid.includes(n.key)),posted=notes.filter(n=>!n.pending||hid.includes(n.key)),vis=shown(c,notes).filter(n=>!n.pending),people=new Map();
   notes.forEach(n=>{const p=people.get(n.by)||{names:new Set(),count:0};p.count++;if(n.name)p.names.add(n.name);people.set(n.by,p)});
   const named=[...people.values()].filter(p=>p.names.size),anon=people.size-named.length,th=c.themes,sm=c.summary,newSince=r=>r?vis.length-r.count:0;
   P.innerHTML=`<div class="panel" style="margin-bottom:18px">${c.label?`<p class="small" style="margin:0 0 4px">${esc(c.label)}</p>`:''}<h2 style="font-size:28px">${esc(c.question)}</h2>
    <p style="margin:8px 0 0">${statusPill(c)}</p>
-   <div class="switches">${sw('hOpen',c.open,'Posting open',c.open?'People can add notes now':'Nobody can add notes')}${sw('hVis',c.visibility==='public','Public',c.visibility==='public'?'Listed under Public walls. Names are never shown.':'Only people with the code or link can join. Names show.')}${sw('hMove',c.allowMove!==false,'People can move notes',c.allowMove!==false?'Anyone can drag notes on the wall':'Only hosts move notes')}${sw('hKeep',!c.expiresAt,'No expiry',c.expiresAt?(isEnded(c)?'Ended on ':'Ends on ')+new Date(c.expiresAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'Kept until you delete it')}</div>
+   <div class="switches">${sw('hOpen',c.open,'Posting open',c.open?'People can add notes now':'Nobody can add notes')}${sw('hVis',c.visibility==='public','Public',c.visibility==='public'?'Listed under Public walls. Names are never shown.':'Only people with the code or link can join. Names show.')}${sw('hMove',c.allowMove!==false,'People can move notes',c.allowMove!==false?'Anyone can drag notes on the wall':'Only hosts move notes')}${sw('hMod',moderated(c),'Check notes before they show',moderated(c)?'New notes wait for a host to approve them':'Notes show as soon as they are posted')}${sw('hKeep',!c.expiresAt,'No expiry',c.expiresAt?(isEnded(c)?'Ended on ':'Ends on ')+new Date(c.expiresAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'Kept until you delete it')}</div>
    <p class="small" style="margin:10px 0 0">Canvas: <b>${esc(tplOf(c).name)}</b></p>
    ${stepOf(c)?(st=>`<div class="stepbar"><div><span class="small">Step ${st.i+1} of ${st.n}</span><b>${esc(st.z.n)}</b><span>${esc(st.z.q)}</span></div><button class="btn quiet" id="hPrev" ${st.i===0?'disabled':''}>‹ Previous</button><button class="btn solid" id="hNext" ${st.i===st.n-1?'disabled':''}>Next step ›</button></div>`)(stepOf(c)):''}</div>
-  <div class="grid2"><div class="panel"><h3>Share</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="qrw">${qrSVG(link('join',c.id))}</div><div style="flex:1 1 180px"><p class="small" style="margin:0 0 6px">Phones scan the QR code. People at a computer go to Post-it Intel and type the code:</p><p class="bigcode">${esc(c.code||'')}</p><p class="small" style="margin:0">${c.visibility==='public'?'Public: also listed under Public walls.':'Private: only people with the code or link can join.'}</p></div></div>
+  <div class="grid2"><div class="panel"><h3>Share</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="qrw">${qrSVG(link('join',c.id))}</div><div style="flex:1 1 180px"><p class="small" style="margin:0 0 6px">Phones scan the QR code. People at a computer go to Next Pattern Sticky and type the code:</p><p class="bigcode">${esc(c.code||'')}</p><p class="small" style="margin:0">${c.visibility==='public'?'Public: also listed under Public walls.':'Private: only people with the code or link can join.'}</p></div></div>
    <div class="links"><div class="link"><b>Join link</b><button class="btn quiet" data-copy="${esc(link('join',c.id))}">Copy</button><a class="btn quiet" href="#join-${esc(c.id)}" target="_blank" rel="noopener">Open</a><code>${esc(link('join',c.id))}</code></div>
    <div class="link"><b>Wall</b><a class="btn solid" href="#wall-${esc(c.id)}" target="_blank" rel="noopener">Open full-screen wall</a><code>${esc(link('wall',c.id))}</code></div>
    ${c.visibility==='public'?`<div class="link"><b>Public page</b><button class="btn quiet" data-copy="${esc(link('view',c.id))}">Copy</button><a class="btn quiet" href="#view-${esc(c.id)}" target="_blank" rel="noopener">Open</a><code>${esc(link('view',c.id))}</code></div>`:`<p class="small" style="margin:0">Make the wall public to get a shareable page. Names are never shown there.</p>`}</div></div>
@@ -200,9 +220,15 @@ function host(){let list=[],cur=null,c=null,notes=[],uC=null,uN=null,busy='',hos
    <div class="controls"><button class="btn solid" id="aiS" ${vis.length<3||busy||!caps.ai?'disabled':''}>${busy==='summary'?'<span class="spin"></span> Writing':sm?'Rewrite':'Write synthesis'}</button>${sm?`<button class="btn ${c.showTakeaways?'on':'quiet'}" id="hTk">${c.showTakeaways?'On the wall':'Show on wall'}</button>`:''}</div>
    ${!caps.ai?'<p class="small">AI is not connected in this preview.</p>':vis.length<3?'<p class="small">Needs at least 3 notes.</p>':''}
    ${sm?`<p class="small">Written from ${sm.count} notes${newSince(sm)>0?` · ${newSince(sm)} new since`:''}</p><div class="res"><div class="t">${esc(sm.summary)}</div><div class="t"><b>Key takeaways</b><ul style="margin:6px 0 0;padding-left:1.1em">${sm.takeaways.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>${sm.quotes.length?`<div class="t"><b>Notable notes</b><ul style="margin:6px 0 0;padding-left:1.1em">${sm.quotes.map(k=>notes.find(n=>n.key===k)).filter(Boolean).map(n=>`<li>“${esc(n.text)}”</li>`).join('')}</ul></div>`:''}</div>`:''}</div></div>
-  <div class="panel"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h3 style="margin:0">Notes (${notes.length})</h3><div class="controls"><button class="btn quiet" id="xCsv">Copy as CSV</button><button class="btn quiet" id="xJson">Copy as JSON</button></div></div>
-   <div class="ncards">${notes.slice().reverse().map(n=>`<div class="ncard ${COLS.includes(n.colour)?n.colour:'c1'} ${hid.includes(n.key)?'hid':''}"><p>${esc(n.text)}</p><div class="nmeta"><span>${esc(n.name||'Anonymous')} · ${esc(String(n.at||'').replace('T',' ').slice(11,16))}${tplOf(c).zones&&n.zone?' · '+esc((tplOf(c).zones.find(z=>z.k===n.zone)||{}).n||''):''}</span><span><button class="btn quiet" data-hedit="${esc(n.key)}">Edit</button><button class="btn quiet" data-hide="${esc(n.key)}">${hid.includes(n.key)?'Show':'Hide'}</button></span></div></div>`).join('')||'<p class="small">No notes yet. Open the join link on your phone to add one.</p>'}</div></div>`;
+  ${waiting.length?`<div class="panel waitp"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h3 style="margin:0">Waiting for approval (${waiting.length})</h3><div class="controls"><button class="btn solid" id="apAll">Approve all</button></div></div><p class="small" style="margin:6px 0 10px">Only hosts see these. Approve what belongs on the wall; hide the rest.</p>
+   <div class="ncards">${waiting.map(n=>`<div class="ncard ${COLS.includes(n.colour)?n.colour:'c1'}"><p>${esc(n.text)}</p><div class="nmeta"><span>${esc(n.name||'Anonymous')} · ${esc(String(n.at||'').replace('T',' ').slice(11,16))}</span><span><button class="btn solid" data-appr="${esc(n.key)}">Approve</button><button class="btn quiet" data-hide="${esc(n.key)}">Hide</button></span></div></div>`).join('')}</div></div>`:''}
+  <div class="panel"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h3 style="margin:0">Notes (${posted.length})</h3><div class="controls"><button class="btn quiet" id="hPrint">Print</button><button class="btn quiet" id="xCsv">Copy as CSV</button><button class="btn quiet" id="xJson">Copy as JSON</button></div></div>
+   <div class="ncards">${posted.slice().reverse().map(n=>`<div class="ncard ${COLS.includes(n.colour)?n.colour:'c1'} ${hid.includes(n.key)?'hid':''}"><p>${esc(n.text)}</p><div class="nmeta"><span>${esc(n.name||'Anonymous')} · ${esc(String(n.at||'').replace('T',' ').slice(11,16))}${tplOf(c).zones&&n.zone?' · '+esc((tplOf(c).zones.find(z=>z.k===n.zone)||{}).n||''):''}</span><span><button class="btn quiet" data-hedit="${esc(n.key)}">Edit</button><button class="btn quiet" data-hide="${esc(n.key)}">${hid.includes(n.key)?'Show':'Hide'}</button></span></div></div>`).join('')||'<p class="small">No notes yet. Open the join link on your phone to add one.</p>'}</div></div>`;
   $('#hOpen').onclick=()=>save({open:!c.open});
+  $('#hMod').onclick=()=>save({moderate:!moderated(c)});
+  $('#hPrint').onclick=()=>{let done=false,un=null;un=store.watchMoves(cur,m=>{if(done)return;done=true;setTimeout(()=>un&&un(),0);const mv={};Object.entries(m||{}).forEach(([k,v])=>{if(v&&(v.x>2||v.y>2))mv[k]=v});NPIPrint.wall(c,vis,{moves:mv})})};
+  P.querySelectorAll('[data-appr]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await store.approveNote(cur,b.dataset.appr)}catch(e){toast(e.message||'Could not approve')}});
+  if($('#apAll'))$('#apAll').onclick=async()=>{const ks=waiting.map(n=>n.key);for(const k of ks){try{await store.approveNote(cur,k)}catch(e){}}toast(ks.length+(ks.length===1?' note':' notes')+' approved')};
   $('#hVis').onclick=()=>save({visibility:c.visibility==='public'?'private':'public'});
   $('#hMove').onclick=()=>save({allowMove:c.allowMove===false});
   $('#hKeep').onclick=()=>save({expiresAt:c.expiresAt?null:new Date(Date.now()+30*864e5).toISOString()});
@@ -223,7 +249,7 @@ function host(){let list=[],cur=null,c=null,notes=[],uC=null,uN=null,busy='',hos
 
 
 
-/* =============== DOORS on the Post-it Intel page: join by code, public walls, host sign-in =============== */
+/* =============== DOORS on the Next Pattern Sticky page: join by code, public walls, host sign-in =============== */
 function doors(){app.innerHTML=`<div class="doors">
  <div class="panel"><h3>Join a session</h3><p>Type the code shown under the QR code in the room.</p><form id="dj" class="joincode"><input id="dcode" placeholder="NPI-4821" aria-label="Session code" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="btn solid">Join</button></form><p class="small" id="derr" role="alert"></p></div>
  <div class="panel"><h3>Public walls</h3><p>Walls the hosts have shared. Names are never shown.</p><div id="dpub" class="publist"><p class="small">Loading…</p></div></div>
@@ -237,17 +263,17 @@ function doors(){app.innerHTML=`<div class="doors">
 const ready=(async()=>{store=mainStore=await NPIStore.open();caps=mainCaps=await store.init();return caps})();
 const isBare=h=>h.startsWith('wall-')||((h.startsWith('join-')||h.startsWith('try-'))&&!WIDE.matches);
 /* practice canvases (Canvas page): the same three views, kept in this browser only */
-let BACK={href:'#postit',label:'Post-it Intel'},mainStore=null,mainCaps=null,pStore=null,curRoute='';
+let BACK={href:'#postit',label:'Next Pattern Sticky'},mainStore=null,mainCaps=null,pStore=null,curRoute='';
 const practiceStore=()=>pStore||(pStore=NPIStore.practice());
 async function practiceWall(tid){const ps=practiceStore(),T=NPITemplates.get(tid);let ids={};try{ids=JSON.parse(pref('practice-ids')||'{}')}catch(e){}
  if(!ids[tid]){ids[tid]=await ps.createCanvas(T.name,'Practice canvas · stays in this browser',tid,{keep:true});pref('practice-ids',JSON.stringify(ids))}return ids[tid]}
-async function practice(tid){store=practiceStore();caps={host:false,ai:false,signedIn:true,practice:true};BACK={href:'#canvas',label:'Canvases'};join(await practiceWall(tid))}
+async function practice(tid){store=practiceStore();caps={host:false,ai:false,signedIn:true,practice:true};const T=NPITemplates.get(tid);BACK=T&&T.public?{href:'#canvas-'+tid,label:T.name}:{href:'#canvas',label:'Canvases'};join(await practiceWall(tid))}
 window.PostIt={ready,isBare,practiceStore,practiceWall,
  get caps(){return caps},get store(){return store},get main(){return mainStore},get mainCaps(){return mainCaps},
  async login(u,p){store=mainStore;await store.login(u,p);caps=mainCaps=await store.init();return caps},
  async logout(){store=mainStore;if(store.logout)await store.logout();caps=mainCaps=await store.init();return caps},
  show(el,h){stop();app=el;curRoute=h;document.documentElement.style.removeProperty('--ts');
-  if(mainStore){store=mainStore;caps=mainCaps}BACK={href:'#postit',label:'Post-it Intel'};
+  if(mainStore){store=mainStore;caps=mainCaps}BACK={href:'#postit',label:'Next Pattern Sticky'};
   document.body.classList.toggle('bare',isBare(h));
   if(h.startsWith('try-'))return practice(h.slice(4));
   if(store.mode==='artifact'&&!caps.signedIn){msg('Sign in to claude.ai to use this preview');return}

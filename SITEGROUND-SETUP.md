@@ -114,3 +114,8 @@ To update the site from a new zip:
 2. Unzip the update and copy its contents over the repository folder. Keep your own `public/config.js` if Antigravity changed it since.
 3. Commit and push to `main`. The **Deploy to SiteGround** action runs by itself; watch it in GitHub's **Actions** tab.
 4. If the update's CHANGES file mentions a `migrate-*.sql` file, import it once in phpMyAdmin **after** the deploy. (Not needed on a database created from the current `schema.sql`.)
+5. Give Antigravity `ANTIGRAVITY-UPDATE.md` from the zip: it tells it to copy the files without changing them.
+
+## Email for the Let's talk form
+
+Create **hello@nextpatternintelligence.com** in **Site Tools → Email** (a forwarder to your usual inbox is enough). The form sends there with PHP mail(). To send through the mailbox itself, add the optional `smtp` block from `config.example.php` to `config.php`.

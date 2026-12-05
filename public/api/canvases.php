@@ -36,6 +36,7 @@ if ($m === 'PATCH' && $id) {
   foreach (body() as $k => $v) {
     switch ($k) {
       case 'open': case 'showTakeaways': case 'allowMove': $c[$k] = (bool)$v; break;
+      case 'moderate': $c[$k] = $v === null ? null : (bool)$v; break;
       case 'expiresAt': $c[$k] = $v === null ? null : gmdate('Y-m-d\\TH:i:s\\Z', max(time(), min(time() + 400 * 86400, (int)strtotime((string)$v)))); break;
       case 'step': $c[$k] = max(0, min(50, (int)$v)); break;
       case 'visibility': $c[$k] = $v === 'public' ? 'public' : 'private'; break;

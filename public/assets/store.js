@@ -1,9 +1,9 @@
-/* Post-it Intel · data layer
+/* Next Pattern Sticky · data layer
    One interface, three back ends. The screens only ever call these methods.
      ApiStore      production: PHP API + MySQL on SiteGround (config.js sets NPI_CONFIG.api)
      ArtifactStore live preview on claude.ai (shared db + Claude for the AI)
      LocalStore    offline: this browser only; tabs sync with each other
-   Canvas: {id,code,question,label,open,visibility:'private'|'public',allowMove,mode:'free'|'grouped',showTakeaways,layout{key:{x,y}},hidden[],themes,summary,createdAt}
+   Canvas: {id,code,question,label,open,visibility:'private'|'public',moderate (null = follow visibility),allowMove,mode:'free'|'grouped',showTakeaways,layout{key:{x,y}},hidden[],themes,summary,createdAt}
    Moves:  {key:{x,y}}  shared note positions (0 to 1), set by anyone dragging a note when allowMove is on
    Note:   {key,text,name,colour,at,mine,by}   (by = anonymous participant id, for counting people)
    AI:     themes  -> {themes:[{name,summary,noteIds[]}],at,count}
@@ -64,6 +64,7 @@ function LocalStore(ns){const K=ns||'npi-postit-v2';const bc=('BroadcastChannel'
   async addNote(cid,n){const key=rid();st.notes.push({key,canvasId:cid,...n,device,at:now()});save();return key},
   async updateNote(cid,key,p){const n=st.notes.find(x=>x.key===key&&x.canvasId===cid);if(!n)throw new Error('Note not found');Object.assign(n,{text:p.text,colour:p.colour,zone:p.zone??n.zone});save()},
   async deleteNote(cid,key){st.notes=st.notes.filter(x=>!(x.key===key&&x.canvasId===cid));save()},
+  async approveNote(cid,key){const n=st.notes.find(x=>x.key===key&&x.canvasId===cid);if(n){n.pending=false;save()}},
   async ai(){throw new Error('AI is not connected in the offline preview.')}}}
 
 /* ---------- ArtifactStore (claude.ai live preview) ---------- */
@@ -86,6 +87,7 @@ function ArtifactStore(db,user,sample){let uid=null;
    for(const d of docs){const cur=await d.ref.get();const items=cur.exists?[...(cur.data().items||[])]:[];const i=items.findIndex(x=>x.id===id);if(i>=0)return {ref:d.ref,items,i}}throw new Error('Note not found')},
   async updateNote(cid,key,p){const d=await this._noteDoc(key);Object.assign(d.items[d.i],{text:p.text,colour:p.colour,zone:p.zone??d.items[d.i].zone??null});try{await d.ref.set({items:d.items})}catch(e){throw new Error('Only the author or a host can edit this note.')}},
   async deleteNote(cid,key){const d=await this._noteDoc(key);d.items.splice(d.i,1);try{await d.ref.set({items:d.items})}catch(e){throw new Error('Only the author or a host can delete this note.')}},
+  async approveNote(cid,key){const d=await this._noteDoc(key);d.items[d.i].pending=false;try{await d.ref.set({items:d.items})}catch(e){throw new Error('Only hosts can approve notes.')}},
   async ai(kind,c,notes){const raw=await sample.json(aiInput(kind,c.question,notes,zonesOf(c)),{modelTier:'default'});return cleanAI(kind,raw,notes)},
   async json(prompt){if(!sample)throw new Error('AI is not connected in this preview.');return sample.json(prompt,{modelTier:'default'})}}}
 
@@ -109,6 +111,7 @@ function ApiStore(base){const P=CFG.pollMs||3000;
   async addNote(cid,n){const r=await req('notes.php',{method:'POST',body:JSON.stringify({canvas:cid,device,...n})});return r&&r.id!=null?String(r.id):null},
   async updateNote(cid,key,p){await req('notes.php?canvas='+encodeURIComponent(cid)+'&key='+encodeURIComponent(key),{method:'PATCH',body:JSON.stringify({device,text:p.text,colour:p.colour,zone:p.zone||null})})},
   async deleteNote(cid,key){await req('notes.php?canvas='+encodeURIComponent(cid)+'&key='+encodeURIComponent(key)+'&device='+encodeURIComponent(device),{method:'DELETE'})},
+  async approveNote(cid,key){await req('notes.php?canvas='+encodeURIComponent(cid)+'&key='+encodeURIComponent(key),{method:'PATCH',body:JSON.stringify({approve:true})})},
   async ai(kind,c){return (await req('ai.php',{method:'POST',body:JSON.stringify({canvas:c.id,kind,zones:zonesOf(c)||{}})})).result}}}
 
 window.NPIStore={async open(){

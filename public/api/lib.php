@@ -29,9 +29,11 @@ function str($s, int $max): string { return mb_substr(trim((string)$s), 0, $max)
 function rid(int $len = 20): string { $a = 'abcdefghijkmnpqrstuvwxyz23456789'; $s = ''; for ($i = 0; $i < $len; $i++) $s .= $a[random_int(0, strlen($a) - 1)]; return $s; }
 
 // Canvas settings the hosts may change, with their defaults.
-function canvas_defaults(): array { return ['template' => 'blank', 'step' => 0, 'expiresAt' => null, 'open' => true, 'visibility' => 'private', 'allowMove' => true, 'mode' => 'free', 'showTakeaways' => false,
+function canvas_defaults(): array { return ['template' => 'blank', 'step' => 0, 'expiresAt' => null, 'open' => true, 'visibility' => 'private', 'moderate' => null, 'allowMove' => true, 'mode' => 'free', 'showTakeaways' => false,
   'layout' => new stdClass(), 'hidden' => [], 'themes' => null, 'summary' => null]; }
 
+// Notes wait for a host on a checked wall. Not set: public walls are checked, private ones are not.
+function moderated(array $c): bool { return isset($c['moderate']) && $c['moderate'] !== null ? (bool)$c['moderate'] : ($c['visibility'] ?? 'private') === 'public'; }
 function load_canvas(string $id): ?array {
   $st = db()->prepare('SELECT id, code, question, label, settings_json, created_at FROM postit_canvases WHERE id = ?');
   $st->execute([$id]); $r = $st->fetch();

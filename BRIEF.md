@@ -1,8 +1,8 @@
 # Next Pattern Intelligence: build brief for Antigravity
 
-One website, one menu, one Studio sign-in. Post-it Intel is the first live tool; the assessment and canvas are previews to be connected next, using the same pattern (module + PHP API + tables, Studio sign-in from `studio_users`).
+One website, one menu, one Studio sign-in. Next Pattern Sticky is the first live tool; the assessment and canvas are previews to be connected next, using the same pattern (module + PHP API + tables, Studio sign-in from `studio_users`).
 
-## Post-it Intel
+## Next Pattern Sticky
 
 ## Agreed behaviour (4 December 2026)
 

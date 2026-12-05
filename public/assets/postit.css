@@ -72,7 +72,7 @@ a{color:var(--navy)}
 .empty-wall{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--soft);padding:20px}
 
 /* ---------- public view ---------- */
-.pview{max-width:1100px;margin:0 auto;padding:28px 5vw 56px}
+.pview{max-width:1320px;margin:0 auto;padding:28px max(5vw,16px) 56px}
 .pview .vgrid,.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;margin:10px 0 24px}.vgrid .note{width:auto}
 
 /* ---------- host ---------- */
@@ -173,7 +173,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
  .wallpage .qrbox{display:none}#wqrb{display:inline-flex}.wbtns{justify-content:flex-start}
  .wallpage h1{font-size:clamp(24px,7vw,34px)!important}
 }
-body>.cpanel{position:fixed}
+body>.cpanel{position:fixed;z-index:200}
 
 /* ---------- Studio ---------- */
 .newwall{margin-top:14px}.newwall>summary{list-style:none;cursor:pointer;width:100%}.newwall>summary::-webkit-details-marker{display:none}
@@ -202,3 +202,10 @@ body>.cpanel{position:fixed}
 .wpick .small{margin:0}.host .wtop>.btn{min-height:50px}
 .host .wnew{flex-basis:100%;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:600px){.host .wtop>.btn{width:100%}}
+/* moderation */
+.note.pend{opacity:.72;outline:2px dashed rgba(27,42,68,.35);outline-offset:-4px}
+.pendtag{display:block;font:700 10.5px/1.3 'Inter Tight',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#1B2A44;margin-bottom:4px}
+.waitp{border-color:#E9C97F;background:#FFFCF2}
+.vbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 10px}
+.vmine{margin:14px 0}
+body>.cpanel{position:fixed;z-index:200}
