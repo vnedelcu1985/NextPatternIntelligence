@@ -345,8 +345,9 @@
       <p class="eyebrow2">A starting read · where to look first</p><h1>Next Pattern <span class="pk">${TOOL}</span></h1>
       <nav class="wsteps" aria-label="Sections">${S.map(([sk, n], j) => `<button type="button" data-go="${j}" ${j === i ? 'aria-current="step"' : ''} class="${j < i ? 'done' : ''}"><i>${j === 0 ? '•' : j}</i><span>${n}</span></button>`).join('')}</nav>
       <p class="wstat">Section ${i + 1} of ${S.length} · <b>${S[i][1]}</b>${i > 0 ? ` · <span id="wDone"></span>` : ''}</p>
-      <section class="panel wpane" id="wPane">${body}</section>
-      <div class="wnav"><button class="btn" type="button" id="wBack" ${i === 0 ? 'hidden' : ''}>‹ Back</button>${i === 0 && !(window.NPI_CONFIG || {}).api ? '<button class="btn quiet" id="aEx" type="button">Fill with an example</button>' : ''}${inProgress() ? '<button class="btn quiet" id="wClear" type="button">Start over</button>' : ''}<span class="aerr" id="aErr" role="alert"></span>
+      <section class="panel wpane" id="wPane">${body}
+        <div class="wclear">${k === 'start' ? '<button type="button" class="btn quiet sm" id="wClrSec">Clear these details</button>' : '<button type="button" class="btn quiet sm" id="wClrSec">Clear this section</button>'}${inProgress() ? '<button type="button" class="btn quiet sm" id="wClear">Start over</button>' : ''}</div></section>
+      <div class="wnav"><button class="btn" type="button" id="wBack" ${i === 0 ? 'hidden' : ''}>‹ Back</button>${i === 0 && !(window.NPI_CONFIG || {}).api ? '<button class="btn quiet" id="aEx" type="button">Fill with an example</button>' : ''}<span class="aerr" id="aErr" role="alert"></span>
         <button class="btn solid" id="wNext" type="button">${last ? 'See where to look first' : i === 0 ? 'Start' : 'Next ›'}</button></div>
     </div>`;
     const done = () => { const ids = secItems(k), d = $('wDone'); if (d) d.textContent = `${ids.filter(id => st.ans[id] != null).length} of ${ids.length} answered`; };
@@ -392,7 +393,14 @@
       r.person = { ...st.person }; store(RKEY, r); st = fresh(); resumed = false; save(); location.hash = 'results'; };
     const back = () => { if (i > 0) go(i - 1); };
     $('wNext').onclick = next; $('wBack').onclick = back;
-    if ($('wClear')) { let armed = false; $('wClear').onclick = () => { const b = $('wClear'); if (!armed) { armed = true; b.textContent = 'Tap again to clear everything'; b.classList.add('arm'); setTimeout(() => { armed = false; if (b.isConnected) { b.textContent = 'Start over'; b.classList.remove('arm'); } }, 3000); return; } startOver(el); }; }
+    // two taps, so nothing is lost by accident
+    const twoTap = (id, label, fn) => { const b = $(id); if (!b) return; const was = b.textContent; let armed = false;
+      b.onclick = () => { if (!armed) { armed = true; b.textContent = label; b.classList.add('arm'); setTimeout(() => { armed = false; if (b.isConnected) { b.textContent = was; b.classList.remove('arm'); } }, 3000); return; } fn(); }; };
+    twoTap('wClear', 'Tap again to clear everything', () => startOver(el));
+    twoTap('wClrSec', k === 'start' ? 'Tap again to clear these details' : 'Tap again to clear this section', () => {
+      if (k === 'start') { st.person = { name: '', email: '' }; st.profile = { type: st.profile.type || 'business' }; st.keep = false; }
+      else { secItems(k).forEach(id => delete st.ans[id]); delete st.block[k]; }
+      save(); form(el); });
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const j = +b.dataset.go; if (j <= i) return go(j); if (!check()) return;
       for (let x = i + 1; x < j; x++) if (secItems(secs()[x][0]).some(id => st.ans[id] == null)) return go(x); go(j); });
     if ($('aEx')) $('aEx').onclick = () => { const keep = { person: st.person, team: st.team }; st = JSON.parse(JSON.stringify(EXAMPLE)); Object.assign(st, keep); st.step = 0; save(); form(el); };
