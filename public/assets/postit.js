@@ -294,10 +294,20 @@ const isBare=h=>h.startsWith('wall-')||((h.startsWith('join-')||h.startsWith('tr
 /* practice canvases (Canvas page): the same three views, kept in this browser only */
 let BACK={href:'#postit',label:'Next Pattern Sense'},mainStore=null,mainCaps=null,pStore=null,curRoute='';
 const practiceStore=()=>pStore||(pStore=NPIStore.practice());
-async function practiceWall(tid){const ps=practiceStore(),T=NPITemplates.get(tid);let ids={};try{ids=JSON.parse(pref('practice-ids')||'{}')}catch(e){}
- if(!ids[tid]){ids[tid]=await ps.createCanvas(T.name,'Practice canvas · stays in this browser',tid,{keep:true});pref('practice-ids',JSON.stringify(ids))}return ids[tid]}
-async function practice(tid){store=practiceStore();caps={host:false,ai:false,signedIn:true,practice:true};const T=NPITemplates.get(tid);BACK=T&&T.public?{href:'#canvas-'+tid,label:T.name}:{href:'#canvas',label:'Canvases'};join(await practiceWall(tid))}
-window.PostIt={ready,isBare,practiceStore,practiceWall,
+async function practiceWall(tid){await practiceSweep();const ps=practiceStore(),T=NPITemplates.get(tid);let ids={};try{ids=JSON.parse(pref('practice-ids')||'{}')}catch(e){}
+ if(!ids[tid]){ids[tid]=await ps.createCanvas(T.name,'Your canvas · only on this device',tid,{keep:true});pref('practice-ids',JSON.stringify(ids))}return ids[tid]}
+// a practice canvas is the visitor's own: it lives only in this browser. Unless they keep it, it is cleared after 30 days without use.
+const PDAYS=30,pIds=()=>{try{return JSON.parse(pref('practice-ids')||'{}')}catch(e){return {}}},pMeta=()=>{try{return JSON.parse(pref('practice-meta')||'{}')}catch(e){return {}}};
+const practiceInfo=tid=>{const m=pMeta()[tid]||{};return {keep:!!m.keep,t:m.t||Date.now(),until:(m.t||Date.now())+PDAYS*864e5,q:m.q||'',step:m.step||0}};
+const practiceSet=(tid,patch)=>{const m=pMeta();m[tid]={...(m[tid]||{t:Date.now()}),...patch};pref('practice-meta',JSON.stringify(m))};
+const practiceTouch=tid=>practiceSet(tid,{t:Date.now()});
+async function practiceSweep(){const ps=practiceStore(),ids=pIds(),m=pMeta(),now=Date.now();let ch=false;
+ for(const [tid,id] of Object.entries(ids)){const x=m[tid]||{};if(x.keep)continue;if(!x.t){m[tid]={...x,t:now};ch=true;continue}
+  if(now-x.t>PDAYS*864e5){try{await ps.deleteCanvas(id)}catch(e){}delete ids[tid];delete m[tid];ch=true}}
+ if(ch){pref('practice-ids',JSON.stringify(ids));pref('practice-meta',JSON.stringify(m))}}
+async function practiceClear(tid){const ids=pIds();if(ids[tid]){try{await practiceStore().clearCanvas(ids[tid])}catch(e){}}const m=pMeta();m[tid]={t:Date.now()};pref('practice-meta',JSON.stringify(m))}
+async function practice(tid){practiceTouch(tid);store=practiceStore();caps={host:false,ai:false,signedIn:true,practice:true};const T=NPITemplates.get(tid);BACK=T&&T.public?{href:'#canvas-'+tid,label:T.name}:{href:'#canvas',label:'Canvases'};join(await practiceWall(tid))}
+window.PostIt={ready,isBare,practiceStore,practiceWall,practiceInfo,practiceSet,practiceTouch,practiceSweep,practiceClear,
  get caps(){return caps},get store(){return store},get main(){return mainStore},get mainCaps(){return mainCaps},
  async login(u,p){store=mainStore;await store.login(u,p);caps=mainCaps=await store.init();return caps},
  async logout(){store=mainStore;if(store.logout)await store.logout();caps=mainCaps=await store.init();return caps},
