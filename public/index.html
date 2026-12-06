@@ -6,11 +6,11 @@
 <title>Next Pattern Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/chrome.css?v=20261212a">
-<link rel="stylesheet" href="assets/sticky.css?v=20261212a">
-<link rel="stylesheet" href="assets/board.css?v=20261212a">
-<link rel="stylesheet" href="assets/postit.css?v=20261212a">
-<link rel="stylesheet" href="assets/assess.css?v=20261212a">
+<link rel="stylesheet" href="assets/chrome.css?v=20261213a">
+<link rel="stylesheet" href="assets/sticky.css?v=20261213a">
+<link rel="stylesheet" href="assets/board.css?v=20261213a">
+<link rel="stylesheet" href="assets/postit.css?v=20261213a">
+<link rel="stylesheet" href="assets/assess.css?v=20261213a">
 <style>
 /* VOICE: plain-spoken advisor, the same voice as nextpatternintel.com.
    IDEA: the engine's stacked glass layers: S, T, O and F as isometric tiles joined by live connectors; energy flows up the rails and breaks where layers misalign.
@@ -337,11 +337,13 @@ grid-template-areas:"sig sig str str id id ops ops val val" "sig sig tac tac id 
     <p style="margin:0 0 22px;max-width:62ch">Each canvas is a structured wall with its own questions. Open one to see how it works, try it on your own (it stays in your browser) and read what it shows. Want to run one with your team? <a href="#talk" style="color:var(--navy);font-weight:600">Let’s talk</a>.</p>
     <div class="cgal" id="cgal"></div>
   </div>
+  <div class="wrap" id="cDo" hidden></div>
   <div class="wrap" id="cDet" hidden>
     <a class="btn quiet" href="#canvas">← Canvases</a>
     <div class="cdhead"><div><p class="eyebrow2" style="margin-top:18px">Canvas</p><h1 id="cdName" style="font-size:clamp(32px,4vw,48px);margin:4px 0 8px"></h1><p id="cdAbout" style="margin:0;max-width:62ch"></p></div>
-      <div class="cbtns cdbtns"><a class="btn solid" id="cdOpen">Open the canvas</a><button class="btn quiet" type="button" id="cdEx">Load an example</button><button class="btn quiet" type="button" id="cdClr">Start fresh</button><button class="btn quiet" type="button" id="cdPrint">Print</button><button class="btn quiet" type="button" id="cdPdf">Blank PDF (11 × 17)</button></div></div>
-    <div class="cdprev"><div class="cdboard" id="cdBoard"></div><a class="cdtap" id="cdTap" href="#">Tap to open the canvas</a><p class="small cdhint">Your practice canvas, as it stands. Open the canvas to add and move notes.</p></div>
+      <div class="cdside"><div class="cbtns cdbtns"><a class="btn solid" id="cdStart">Start the activity</a><a class="btn quiet" id="cdOpen">Open the full board</a><button class="btn quiet" type="button" id="cdEx">Load an example</button><button class="btn quiet" type="button" id="cdClr">Start over</button><button class="btn quiet" type="button" id="cdPrint">Print</button><button class="btn quiet" type="button" id="cdPdf">Blank PDF (11 × 17)</button></div>
+      <p class="cdpriv"><b>Just for you.</b> Your canvas is saved on this device only. Nothing is sent to us unless you choose to. <span id="cdKeep"></span></p></div></div>
+    <div class="cdprev"><div class="cdboard" id="cdBoard"></div><a class="cdtap" id="cdTap" href="#">Tap to open the canvas</a><p class="small cdhint">Your canvas, as it stands. Start the activity to work through it one part at a time, or open the full board to add and move notes freely.</p></div>
     <div id="cdRead"><h2 style="font-size:26px;margin:34px 0 6px">What your canvas shows</h2>
     <p class="small" style="margin:0 0 14px">Reads the notes on your practice canvas. It updates as you work.</p>
     <div class="legend"><span><i class="Fr"></i>Friction: what slows you down</span><span><i class="St"></i>Strength: what's working</span><span><i class="Qu"></i>Question: what nobody can answer yet</span><span><i class="Id"></i>Idea: a possible move</span></div>
@@ -443,7 +445,7 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
     <p>Only the two hosts at Next Pattern Intel, Valentin and Oksana, in Next Pattern Studio. We don’t sell or share your information.</p>
     <p><b>AI.</b> When we use AI to help prepare or draft, it sees answers, scores and notes. It never sees names, email addresses, organisation names or cities: these are left out before anything reaches it.</p></div>
   <div class="panel"><h2>Sense walls and canvases</h2>
-    <p>Practice canvases stay in your own browser. Names are never shown on public walls and are never sent to AI. Notes on public walls are checked by a host before they show. Session walls close after 30 days and are deleted 30 days later, unless the host keeps them; hosts can also clear or delete a wall at any time.</p></div>
+    <p>A canvas you work through on your own stays on your device: we never receive it unless you send it to us with a request. If you don’t use it for 30 days it clears itself, unless you chose to keep it; you can clear it at any time. Names are never shown on public walls and are never sent to AI. Notes on public walls are checked by a host before they show. Session walls close after 30 days and are deleted 30 days later, unless the host keeps them; hosts can also clear or delete a wall at any time.</p></div>
   <div class="panel"><h2>Backups and your choices</h2>
     <p>Our host keeps daily backups for a limited time, so deleted information disappears from backups once they roll over. To see, correct or delete what we hold about you, write to <a href="mailto:hello@nextpatternintelligence.com">hello@nextpatternintelligence.com</a>. We’ll reply within two business days.</p></div>
 </div></div></section>
@@ -452,22 +454,23 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/chrome.js?v=20261212a"></script>
-<script src="config.js?v=20261212a"></script>
-<script src="assets/qrcode.js?v=20261212a"></script>
-<script src="assets/templates.js?v=20261212a"></script>
-<script src="assets/sticky.js?v=20261212a"></script>
-<script src="assets/board.js?v=20261212a"></script>
-<script src="assets/marks.js?v=20261212a"></script>
-<script src="assets/store.js?v=20261212a"></script>
-<script src="assets/postit.js?v=20261212a"></script>
-<script src="assets/rubric.js?v=20261212a"></script>
-<script src="assets/assess.js?v=20261212a"></script>
-<script src="assets/cases.js?v=20261212a"></script>
-<script src="assets/print.js?v=20261212a"></script>
-<script src="assets/talk.js?v=20261212a"></script>
-<script src="assets/pdf.js?v=20261212a"></script>
-<script src="assets/editor.js?v=20261212a"></script>
+<script src="assets/chrome.js?v=20261213a"></script>
+<script src="config.js?v=20261213a"></script>
+<script src="assets/qrcode.js?v=20261213a"></script>
+<script src="assets/templates.js?v=20261213a"></script>
+<script src="assets/sticky.js?v=20261213a"></script>
+<script src="assets/board.js?v=20261213a"></script>
+<script src="assets/marks.js?v=20261213a"></script>
+<script src="assets/store.js?v=20261213a"></script>
+<script src="assets/postit.js?v=20261213a"></script>
+<script src="assets/rubric.js?v=20261213a"></script>
+<script src="assets/assess.js?v=20261213a"></script>
+<script src="assets/cases.js?v=20261213a"></script>
+<script src="assets/print.js?v=20261213a"></script>
+<script src="assets/activity.js?v=20261213a"></script>
+<script src="assets/talk.js?v=20261213a"></script>
+<script src="assets/pdf.js?v=20261213a"></script>
+<script src="assets/editor.js?v=20261213a"></script>
 <footer class="sfoot" id="sfoot"><div class="wrap">
   <div class="sfcta" id="sfcta"><h2 id="sfHead">Let’s look at your organisation together.</h2>
     <div class="sfgo"><a class="sfbtn" href="#talk" id="sfBtn">Talk to us</a><p>or write to <a href="mailto:hello@nextpatternintelligence.com">hello@nextpatternintelligence.com</a></p></div></div>
@@ -497,14 +500,16 @@ let notes=[];
 const miniSVG=T=>`<svg viewBox="0 0 ${T.w} ${T.h}" aria-hidden="true">${T.zones.map(z=>z.pts?`<polygon points="${z.pts.map(p=>p.join(',')).join(' ')}"/>`:`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="18"/>`).join('')}</svg>`;
 function paintGallery(){const pub=NPITemplates.list.filter(t=>t.public);
  $('cgal').innerHTML=pub.map(T=>`<article class="ccard"><a class="cmini" href="#canvas-${T.id}" aria-label="${esc(T.name)}">${miniSVG(T)}</a><div class="cbody"><h3>${esc(T.name).replace(/(\S+)$/,'<span class="pk">$1</span>')}</h3><p>${esc(T.about)}</p>
-  <div class="cbtns"><a class="btn solid" href="#canvas-${T.id}">See the canvas</a><a class="btn quiet" href="#try-${T.id}">Open it now</a></div></div></article>`).join('')}
+  <div class="cbtns"><a class="btn solid" href="#do-${T.id}">Start</a><a class="btn quiet" href="#canvas-${T.id}">About this canvas</a></div></div></article>`).join('')}
 async function practiceNotes(tid){await PostIt.ready;const ps=PostIt.practiceStore(),id=await PostIt.practiceWall(tid);let list=[];const u=ps.watchNotes(id,ns=>list=ns);u&&u();return {ps,id,list}}
 // one canvas's page: the practice board as it stands, what it shows, and how to read it
 let cdUn=[],cdB=null,cdState={tid:null,id:null,ns:[],mv:{}};
-function closeCanvasPage(){cdUn.forEach(u=>{try{u&&u()}catch(e){}});cdUn=[];if(cdB){cdB.destroy();cdB=null}}
-async function canvasPage(tid){closeCanvasPage();await PostIt.ready;const T=NPITemplates.get(tid);
+function closeCanvasPage(){cdUn.forEach(u=>{try{u&&u()}catch(e){}});cdUn=[];if(cdB){cdB.destroy();cdB=null}window.NPIActivity&&NPIActivity.close()}
+async function canvasPage(tid,doTid){closeCanvasPage();await PostIt.ready;
+ if(doTid){$('cGal').hidden=true;$('cDet').hidden=true;$('cDo').hidden=false;await PostIt.practiceSweep();NPIActivity.render($('cDo'),doTid);return}
+ $('cDo').hidden=true;const T=NPITemplates.get(tid);
  const det=!!tid&&T&&T.id===tid&&T.public;$('cGal').hidden=det;$('cDet').hidden=!det;if(!det){paintGallery();return}
- $('cdName').innerHTML=esc(T.name).replace(/(\S+)$/,'<span class="pk">$1</span>');$('cdAbout').textContent=T.about||'';$('cdOpen').href='#try-'+tid;
+ $('cdName').innerHTML=esc(T.name).replace(/(\S+)$/,'<span class="pk">$1</span>');$('cdAbout').textContent=T.about||'';$('cdOpen').href='#try-'+tid;$('cdStart').href='#do-'+tid;
  $('cdRead').hidden=tid!=='npc';   // the reading is written for the Next Pattern Canvas; other canvases get their own later
  const leg=T.legend||{};
  $('cdHow').innerHTML=`${Object.keys(leg).length?`<div class="panel cdkey"><h3>The colours</h3><div class="legend" style="margin:0">${Object.entries(leg).map(([k,v])=>`<span><i class="${k}" style="border-radius:3px"></i>${esc(v)}</span>`).join('')}</div></div>`:''}
@@ -513,6 +518,7 @@ async function canvasPage(tid){closeCanvasPage();await PostIt.ready;const T=NPIT
  cdB=NPIBoard.create($('cdBoard'),{noteHTML:n=>`<div class="note ${['c1','c2','c3','c4','c5'].includes(n.colour)?n.colour:'c1'}" data-k="${esc(n.key)}">${esc(n.text)}</div>`,movable:()=>false,onAdd:()=>{location.hash='try-'+tid},onOpen:()=>{location.hash='try-'+tid}});
  const paint=()=>{const mv={};Object.entries(cdState.mv||{}).forEach(([k,v])=>{if(v&&(v.x>2||v.y>2))mv[k]=v});
   cdB.render({notes:cdState.ns,moves:mv,template:T,step:null,seed:id,overlay:cdState.ns.length?'':'<div class="empty-wall"><div><h2>Nothing on it yet</h2><p>Open the canvas to add your first note, or load an example.</p></div></div>'});
+  {const inf=PostIt.practiceInfo(tid),has=cdState.ns.length>0;$('cdStart').textContent=has?'Continue the activity':'Start the activity';$('cdClr').hidden=!has;$('cdKeep').textContent=has?(inf.keep?'You’re keeping it until you clear it.':'It clears itself on '+new Date(inf.until).toLocaleDateString('en-GB',{day:'numeric',month:'long'})+' unless you use it again or keep it.'):'If you don’t use it for 30 days, it clears itself.'}
   if(tid==='npc'){notes=cdState.ns.map(n=>({f:(cdState.mv[n.key]&&cdState.mv[n.key].z)||n.zone,c:TYPE_OF[n.colour]||'Qu'}));readout()}};
  // "Would you like to explore this further?": their practice notes go with the request only if they tick the box
  const cv={name:T.name,template:tid,notes:[]},zn=k=>((T.zones||[]).find(z=>z.k===k)||{}).n||'';
@@ -521,8 +527,8 @@ async function canvasPage(tid){closeCanvasPage();await PostIt.ready;const T=NPIT
  cdUn.push(ps.watchNotes(id,ns=>{cdState.ns=ns;sync();paint()}));cdUn.push(ps.watchMoves(id,m=>{cdState.mv=m||{};paint()}));
  requestAnimationFrame(()=>cdB&&cdB.fit());
  $('cdEx').hidden=tid!=='npc';
- $('cdEx').onclick=async()=>{for(const n of cdState.ns)await ps.deleteNote(id,n.key);for(const [f,c,t] of CEX)await ps.addNote(id,{text:t,colour:COL_OF[c],zone:f,name:''});NPISticky.toast('Example loaded');setTimeout(()=>cdB&&cdB.fit(),100)};
- $('cdClr').onclick=async()=>{for(const n of cdState.ns)await ps.deleteNote(id,n.key);NPISticky.toast('Your practice canvas is empty')};
+ $('cdEx').onclick=async()=>{PostIt.practiceTouch(tid);for(const n of cdState.ns)await ps.deleteNote(id,n.key);for(const [f,c,t] of CEX)await ps.addNote(id,{text:t,colour:COL_OF[c],zone:f,name:''});NPISticky.toast('Example loaded');setTimeout(()=>cdB&&cdB.fit(),100)};
+ $('cdClr').onclick=async()=>{const b=$('cdClr');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to clear';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Start over'}},4000);return}delete b.dataset.armed;b.textContent='Start over';await PostIt.practiceClear(tid);NPISticky.toast('Your canvas is cleared')};
  $('cdPdf').onclick=()=>NPIPdf.canvas(T);$('cdTap').href='#try-'+tid;
  $('cdPrint').onclick=()=>{const mv={};Object.entries(cdState.mv||{}).forEach(([k,v])=>{if(v&&(v.x>2||v.y>2))mv[k]=v});NPIPrint.wall({id,question:T.name,template:tid,label:'Practice canvas'},cdState.ns,{moves:mv,title:T.name})};
 }
@@ -568,7 +574,7 @@ const FOOT={home:['Let’s look at your organisation together.','Talk to us'],as
 function foot(v){const f=$('sfoot');if(!f)return;const k=FOOT[v];f.classList.toggle('slim',!k||v==='studio');if(!k)return;$('sfHead').textContent=k[0];const b=$('sfBtn');b.textContent=k[1];b.href=v==='talk'?'mailto:hello@nextpatternintelligence.com':'#talk'}
 async function route(){let v=location.hash.slice(1);const tools=v==='tools';if(tools)v='home';if(v==='intake'||v==='signal-check')v='assess';if(v==='sense')v='postit';
  if(/^team-[a-z0-9]{12,40}$/.test(v)){NPIAssess.setTeam(v.slice(5));location.replace('#assess');return}
- let cTid=null;if(/^canvas-[a-z0-9-]+$/.test(v)){cTid=v.slice(7);v='canvas'}if(v==='lets-talk')v='talk';closeCanvasPage();
+ let cTid=null,dTid=null;if(/^canvas-[a-z0-9-]+$/.test(v)){cTid=v.slice(7);v='canvas'}if(/^do-[a-z0-9-]+$/.test(v)){dTid=v.slice(3);v='canvas'}if(v==='lets-talk')v='talk';closeCanvasPage();
  const priv=/^r-[a-z0-9]{12,}$/.test(v);if(priv){if(window.PostIt)PostIt.stop();document.body.classList.remove('bare');foot('results');VIEWS.forEach(x=>$('v-'+x).hidden=x!=='results');window.NPIChrome&&NPIChrome.setCurrent('assess');NPICases.client($('resWrap'),v.slice(2));window.scrollTo(0,0);return}
  if(v==='pidoors'){v='postit';}
  const pi=/^(join|wall|view|try)-/.test(v);if(window.PostIt)PostIt.stop();
@@ -577,7 +583,7 @@ async function route(){let v=location.hash.slice(1);const tools=v==='tools';if(t
  VIEWS.forEach(x=>$('v-'+x).hidden=x!==show);foot(show);window.NPIChrome&&NPIChrome.setCurrent(pi?(v.startsWith('try-')?'canvas':'postit'):(show==='results'?'assess':show));
  if(pi){$('piApp').innerHTML='<p class="small" style="padding:40px;text-align:center">Loading…</p>';await PostIt.ready;PostIt.show($('piApp'),v);window.scrollTo(0,0);return}
  if(show==='postit'){await PostIt.ready;PostIt.show($('piDoors'),'doors');if(location.hash==='#pidoors')$('pidoors').scrollIntoView();else window.scrollTo(0,0);return}
- if(show==='results')NPIAssess.results($('resWrap'));if(show==='assess')NPIAssess.form($('assessWrap'));if(show==='studio')renderStudio();if(show==='home')NPIAssess.hero($('heroFig'));if(show==='canvas')canvasPage(cTid);if(show==='talk')NPITalk.render($('talkWrap'));
+ if(show==='results')NPIAssess.results($('resWrap'));if(show==='assess')NPIAssess.form($('assessWrap'));if(show==='studio')renderStudio();if(show==='home')NPIAssess.hero($('heroFig'));if(show==='canvas')canvasPage(cTid,dTid);if(show==='talk')NPITalk.render($('talkWrap'));
  if(tools)$('tools').scrollIntoView();else window.scrollTo(0,0)}
 addEventListener('hashchange',route);route();signLabel();
 }

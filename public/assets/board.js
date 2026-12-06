@@ -253,7 +253,7 @@
     function placeChrome() {
       const r = root.getBoundingClientRect(); if (!r.height) return;
       const vv = window.visualViewport, visTop = Math.max(r.top, vv ? vv.offsetTop : 0), visBot = Math.min(r.bottom, vv ? vv.offsetTop + vv.height : innerHeight);
-      const lift = Math.max(0, Math.min(r.height - 120, r.bottom - visBot)); root.style.setProperty('--nb-lift', lift + 'px');
+      const lift = r.height < (vv ? vv.height : innerHeight) * .6 ? 0 : Math.max(0, Math.min(r.height - 120, r.bottom - visBot));   // only boards that fill most of the screen; a small preview keeps its bar at its own bottom root.style.setProperty('--nb-lift', lift + 'px');
       const sp = padSaved(), pw = pad.offsetWidth || 104, ph = pad.offsetHeight || 84;
       if (!sp) { pad.style.left = pad.style.top = pad.style.right = pad.style.bottom = ''; return; }
       const minT = Math.max(8, visTop - r.top + 8), maxT = Math.max(minT, visBot - r.top - ph - 8);

@@ -368,3 +368,40 @@
 .aperm{margin-top:6px;padding:14px 16px;border-radius:14px;background:#F4F7FA;border:1px solid var(--line)}.aperm .asub{margin-top:0!important}
 @media (max-width:900px){.wrow2,.wrow2.wrec{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wrow2 input[data-c=t],.wrow2 input[data-r=what],.wrow2 input[data-r=why]{grid-column:1/-1}.whurts{grid-template-columns:minmax(0,1fr)}
   .pnav{padding-right:84px}}
+/* canvas activity (#do-) */
+.act{max-width:980px;margin:0 auto}
+.acthead h1{font-size:clamp(30px,4vw,44px);margin:4px 0 6px}
+.actpriv,.cdpriv{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#EAF4F5;border:1px solid #CFE8EA;color:var(--body);font-size:15px;max-width:68ch}
+.cdpriv{margin:12px 0 0}
+.actbody .panel{margin:0}
+.actq h2,.actprompt h2{font-size:clamp(24px,3vw,30px);margin:0 0 6px}
+.actq textarea,.actprompt textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;resize:vertical;min-height:84px}
+.actq textarea:focus,.actprompt textarea:focus{outline:none;border-color:var(--navy)}
+.actqq{font-size:19px;color:var(--ink);margin:0 0 14px;max-width:60ch}
+.actzone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.actcols{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 12px}
+.actcols legend{margin-bottom:6px}
+.actcols label{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);cursor:pointer;font-weight:600;font-size:14px}
+.actcols label::before{content:"";width:16px;height:16px;border-radius:4px;background:var(--c,#FBE98A)}
+.actcols input{position:absolute;opacity:0;pointer-events:none}
+.actcols label:has(input:checked){border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.actcols label:has(input:focus-visible){outline:3px solid var(--navy);outline-offset:2px}
+.actcols .c1{--c:#FFE99A}.actcols .c2{--c:#F7C3B5}.actcols .c3{--c:#BFE3E1}.actcols .c4{--c:#CFDDEB}.actcols .c5{--c:#E1DAF0}
+.actadd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.actnotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;align-content:start}
+.actnotes .note{position:relative;rotate:0deg;min-height:110px;padding:14px 14px 34px;font-size:15px;line-height:1.35;display:flex;flex-direction:column;gap:6px}
+.actnotes .note small{font-size:12px;font-weight:600;opacity:.6}
+.actnotes .note.editing{outline:3px solid var(--navy);outline-offset:2px}
+.actna{position:absolute;left:8px;right:8px;bottom:6px;display:flex;justify-content:space-between}
+.actna button{border:0;background:rgba(255,255,255,.55);border-radius:8px;min-height:30px;min-width:30px;padding:2px 10px;font:600 13px 'Inter Tight',sans-serif;color:var(--ink);cursor:pointer}
+.actna button:hover{background:#fff}
+.actnone{grid-column:1/-1;padding:18px;border:1.5px dashed var(--line);border-radius:12px;text-align:center}
+.actfull{align-self:center;color:var(--soft)}
+.actboard{height:clamp(300px,48vw,520px);margin-top:10px}
+.actlist{margin:0;padding-left:1.2em}.actlist li{margin:4px 0}
+.actwhat{font-size:24px;margin:26px 0 12px}
+.actways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.actway h3{margin:0 0 6px}.actway .rq h3{margin:0 0 6px}
+.actbtns{display:flex;flex-wrap:wrap;gap:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:900px){.actzone,.actways{grid-template-columns:1fr}}

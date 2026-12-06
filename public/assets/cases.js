@@ -284,11 +284,11 @@ The questions should cover: where they feel it most; what sits behind their lowe
     const kinds = o.source === 'canvas' ? ['results', 'session', 'work', 'other'] : ['results', 'work', 'other'], shownAt = Date.now();
     const label = { results: o.source === 'canvas' ? 'Talk through what we found' : 'Talk through my results', work: 'Explore working with Next Pattern Intel', session: 'Run a session with our team', other: 'Something else' };
     const hasNotes = !!o.canvas;   // read at sending time: the canvas may change while the form is open
-    el.innerHTML = `<div class="rq"><h3>Would you like to explore this further?</h3>
-      <p>You’re welcome to continue on your own. If you’d like another perspective, ask for a conversation with our team. We’ll only contact you because you asked.</p>
-      <button class="btn solid" type="button" data-rq-open>Request a conversation</button>
+    el.innerHTML = `<div class="rq"><h3>${esc(o.title || 'Would you like to explore this further?')}</h3>
+      <p>${esc(o.text || 'You’re welcome to continue on your own. If you’d like another perspective, ask for a conversation with our team. We’ll only contact you because you asked.')}</p>
+      <button class="btn solid" type="button" data-rq-open>${esc(o.button || 'Request a conversation')}</button>
       <form class="rqf" hidden novalidate>
-        <fieldset class="rqk"><legend>What would you like?</legend>${kinds.map((k, i) => `<label><input type="radio" name="rqk" value="${k}" ${i === 0 ? 'checked' : ''}> ${label[k]}</label>`).join('')}</fieldset>
+        <fieldset class="rqk"><legend>What would you like?</legend>${kinds.map((k, i) => `<label><input type="radio" name="rqk" value="${k}" ${(o.kind && kinds.includes(o.kind) ? k === o.kind : i === 0) ? 'checked' : ''}> ${label[k]}</label>`).join('')}</fieldset>
         <div class="agrid"><div class="fld"><label>Your name<input name="name" autocomplete="name" maxlength="80" required></label></div>
           <div class="fld"><label>Email<input name="email" type="email" autocomplete="email" maxlength="160" required></label></div>
           <div class="fld"><label>Organisation <span class="small">(optional)</span><input name="org" maxlength="120" autocomplete="organization"></label></div></div>
