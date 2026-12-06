@@ -103,3 +103,8 @@ body.bare .np-headwrap,body.bare .np-mfab,body.bare .np-mcard,body.bare .np-mbac
 .ab-dnav .tabbar{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(18px,2.4vw,32px)}
 .np-headwrap{transform:translateZ(0);backface-visibility:hidden}
 @media (max-width: 760px){.np-headwrap{display:none !important}}
+/* host sign-in, beside Let's talk */
+.ab-signin{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;padding:9px 18px;border-radius:9999px;border:1.5px solid #C9CED6;background:transparent;color:#454545;font-size:16px;font-weight:600;transition:border-color 0.25s,color 0.25s}
+.ab-signin:hover,.ab-signin[aria-current="page"]{border-color:#454545;color:#1B2A44}
+.ab-signin.in::before{content:"";width:8px;height:8px;border-radius:50%;background:#7FC3C8;margin-right:8px}
+@media (min-width: 761px) and (max-width: 960px){.ab-signin{padding:7px 12px !important;font-size:14px !important;min-height:40px !important}}
