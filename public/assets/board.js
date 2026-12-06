@@ -47,7 +47,7 @@
     root.classList.add('nb');
     root.innerHTML = `<div class="nb-view" tabindex="0" role="region" aria-label="Board. Plus and minus keys zoom, zero fits everything."><div class="nb-world"><svg class="nb-bg" aria-hidden="true"></svg><div class="nb-zones"></div><div class="nb-notes"></div><svg class="nb-marks" aria-hidden="true"></svg></div></div>
       <div class="nb-zoom" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">−</button><span class="nb-pct" aria-live="polite">100%</span><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="fit" class="nb-fit">Fit all</button></div>
-      <div class="nb-pad" role="button" tabindex="0" aria-label="A pad of blank notes: drag one onto the board, or press Enter" hidden><div class="nb-pstack" aria-hidden="true"><i></i><i></i><b></b></div><span>Drag a note</span></div>
+      <div class="nb-pad" role="button" tabindex="0" aria-label="A pad of blank notes: drag one onto the board, or press Enter" hidden><div class="note c1 nb-ps nb-ps3" aria-hidden="true"></div><div class="note c1 nb-ps nb-ps2" aria-hidden="true"></div><div class="note c1 nb-ps nb-ps1" aria-hidden="true"><span>Drag a note</span></div></div>
       <div class="nb-over"></div>`;
     const view = root.querySelector('.nb-view'), world = root.querySelector('.nb-world'), bg = root.querySelector('.nb-bg'),
       zl = root.querySelector('.nb-zones'), nl = root.querySelector('.nb-notes'), over = root.querySelector('.nb-over'), pct = root.querySelector('.nb-pct'), pad = root.querySelector('.nb-pad');
