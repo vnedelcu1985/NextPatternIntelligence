@@ -25,6 +25,13 @@ function qrSVG(text){if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData
 const noteHTML=(n,names,c,edit)=>`<div class="note ${COLS.includes(n.colour)?n.colour:'c1'}${n.pending?' pend':''}" data-k="${esc(n.key)}">${n.pending?'<span class="pendtag">Waiting for approval</span>':''}${esc(n.text)}${names&&n.name?`<span class="by">${esc(n.name)}</span>`:''}${edit?`<button type="button" class="nedit" data-edit="${esc(n.key)}" aria-label="Edit this note">Edit</button>`:''}</div>`;
 /* who may edit: the note's author (same phone or browser) and hosts */
 const canEdit=(c,n)=>!!c&&(caps.host||n.mine);
+// double-click or double-tap a note: it opens large to read; "Edit" when it's yours (or you host)
+function peek(c,n,onEdit){if(!n)return;document.querySelectorAll('.peek').forEach(x=>x.remove());const ed=canEdit(c,n)&&onEdit;
+ const el=document.createElement('div');el.className='peek';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Note');
+ el.innerHTML=`<div class="peek-in"><div class="note ${COLS.includes(n.colour)?n.colour:'c1'} peek-note">${esc(n.text)}${showNames(c)&&n.name?`<span class="by">${esc(n.name)}</span>`:''}</div><div class="peek-acts">${ed?'<button type="button" class="btn solid" data-pe>Edit</button>':''}<button type="button" class="btn" data-px>Close</button></div></div>`;
+ const close=()=>{el.remove();removeEventListener('keydown',key)},key=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+ el.onclick=e=>{if(e.target===el||e.target.closest('[data-px]'))close();else if(e.target.closest('[data-pe]')){close();onEdit()}};
+ addEventListener('keydown',key);document.body.appendChild(el);el.querySelector('[data-px]').focus()}
 const editOpts=(id,n)=>({text:n.text,colour:n.colour,zone:n.zone,
  onSave:p=>store.updateNote(id,n.key,{text:p.text,colour:p.colour,zone:p.zone}),
  onDelete:()=>store.deleteNote(id,n.key)});
@@ -47,7 +54,7 @@ function compOpts(c){const T=tplOf(c),st=stepOf(c),anon={anonymousOnly:!!caps.pr
   zones:T.zones?T.zones.map(({k,n,q})=>({k,n,q})):null,fixedZone:false,legend:T.legend||null,namesShown:showNames(c)}}
 const postTo=(id,spot)=>async p=>{const wait=moderated(CUR[id])&&!caps.host;const key=await store.addNote(id,{text:p.text,name:p.name,colour:p.colour,zone:p.zone||null,pending:wait});
  if(wait)setTimeout(()=>toast('Sent. It shows on the wall once a host approves it.'),400);
- if(key&&spot.xy){const {x,y}=spot.xy;spot.xy=null;try{await store.moveNote(id,key,x,y,p.zone||null)}catch(e){}}};
+ const done=spot.done;spot.done=null;if(key&&spot.xy){const {x,y}=spot.xy;spot.xy=null;try{await store.moveNote(id,key,x,y,p.zone||null)}catch(e){}}if(key&&done)done()};
 const tsCtl=()=>`<div class="tsz" role="group" aria-label="Text size"><button type="button" data-ts="-" aria-label="Smaller text">A−</button><button type="button" data-ts="+" aria-label="Larger text">A+</button></div>`;
 const wireTs=(root,after)=>root.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{NPISticky.setTextSize(NPISticky.textSize()+(b.dataset.ts==='+'?.25:-.25));after&&after()});
 
@@ -65,7 +72,7 @@ function joinDesktop(id){let c=null;const spot={xy:null};NPISticky.setTextSize(N
   $('#ds').innerHTML=statusPill(c);$('#dc').textContent=vis.length+(vis.length===1?' note':' notes');
   $('#djadd').disabled=!isOpen(c);if(!isOpen(c)&&P.isOpen)P.close();P.update(compOpts(c));if(first&&isOpen(c))P.open(compOpts(c));
   $('#djhint').textContent=(c.allowMove!==false&&c.mode!=='grouped')?'Drag notes to move them; everyone sees the change. Drag empty space to move around, Ctrl + scroll or pinch to zoom.':'Drag empty space to move around, Ctrl + scroll or pinch to zoom.'},
-  {wheelPan:true,onOpen:k=>{const n=B.note(k);if(n&&canEdit(c,n))P.edit(editOpts(id,n),compOpts(c))},onAdd:(z,x,y)=>{if(!isOpen(c))return;const st=stepOf(c);if(st&&z&&z!==st.z.k){NPISticky.toast('This session is on '+st.z.n+' right now');return}spot.xy=x!=null?{x,y}:null;P.open(Object.assign(compOpts(c),z&&!st?{zone:z}:{}))}});
+  {wheelPan:true,onOpen:k=>{const n=B.note(k);peek(c,n,()=>P.edit(editOpts(id,n),compOpts(c)))},onAdd:(z,x,y,d)=>{if(!isOpen(c))return;const st=stepOf(c);if(st&&z&&z!==st.z.k){NPISticky.toast('This session is on '+st.z.n+' right now');return}spot.xy=x!=null?{x,y}:null;spot.done=d&&d.done;P.open(Object.assign(compOpts(c),z&&!st?{zone:z}:{}))}});
  requestAnimationFrame(()=>{if(P.isOpen)B.setInset(Math.min(424,$('#djstage').clientWidth*.45))});
 }
 
@@ -77,7 +84,8 @@ function joinPhone(id){let c=null,notes=[],limit=40,mineOnly=false,B=null;NPISti
  <section id="pL" role="tabpanel" aria-labelledby="tL"><div class="listwrap"><div class="list" id="lst"><div class="lhead"><span class="small" id="lc" aria-live="polite"></span><button type="button" class="btn quiet" id="mine" aria-pressed="false" style="min-height:40px;padding:6px 14px">Mine</button></div><div class="lgrid" id="lg"></div><div id="sent" style="height:1px"></div></div><button type="button" class="more" id="more" hidden>More below ↓</button></div></section>
  <section id="pC" role="tabpanel" aria-labelledby="tC"><div class="board pcb" id="pcb"></div></section></div></div>`;
  const jn=$('#jn'),sw=$('#sw'),lst=$('#lst');$('#jback').onclick=e=>{e.preventDefault();goBack(BACK.href.slice(1))};
- const comp=NPISticky.composer($('#openForm'),{onPost:postTo(id,{xy:null})});
+ const spotP={xy:null},postP=postTo(id,spotP);
+ const comp=NPISticky.composer($('#openForm'),{onPost:async p=>{const back=!!spotP.done;await postP(p);if(back)setTimeout(()=>go(2),350)}});
  const txt=$('#openForm textarea');
  const applyTs=()=>{jn.classList.toggle('big',NPISticky.textSize()>=1.5);requestAnimationFrame(()=>checkMore&&checkMore())};wireTs(jn,applyTs);
  let tyT;txt.addEventListener('focus',()=>{clearTimeout(tyT);jn.classList.add('typing')});txt.addEventListener('blur',()=>{tyT=setTimeout(()=>jn.classList.remove('typing'),300)});
@@ -90,7 +98,7 @@ function joinPhone(id){let c=null,notes=[],limit=40,mineOnly=false,B=null;NPISti
  const moreBtn=$('#more');var checkMore;checkMore=()=>{moreBtn.hidden=lst.scrollTop+lst.clientHeight>=lst.scrollHeight-40};
  lst.addEventListener('scroll',checkMore,{passive:true});applyTs();const roL=new ResizeObserver(checkMore);roL.observe(lst);unsubs.push(()=>roL.disconnect());moreBtn.onclick=()=>lst.scrollBy({top:lst.clientHeight*.8,behavior:'smooth'});
  const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){limit+=40;paintList()}},{root:lst});io.observe($('#sent'));unsubs.push(()=>io.disconnect());
- B=mountBoard($('#pcb'),id,null,{onAdd:(z)=>{if(!c||!isOpen(c))return;const st=stepOf(c);if(!st&&z)comp.update({zone:z});go(0);comp.focus()},onOpen:startEdit});
+ B=mountBoard($('#pcb'),id,null,{onAdd:(z,x,y,d)=>{if(!c||!isOpen(c))return;const st=stepOf(c);if(!st&&z)comp.update({zone:z});spotP.xy=x!=null?{x,y}:null;spotP.done=d&&d.done;go(0);comp.focus()},onOpen:k=>peek(c,notes.find(n=>n.key===k),()=>startEdit(k))});
  function paintTop(){if(!c){msg('This wall was not found','Check the link or scan the code again.');return}
   comp.update(compOpts(c));$('#openForm').hidden=!isOpen(c);$('#closedMsg').hidden=isOpen(c);$('#closedMsg h2').textContent=isEnded(c)?'This session has ended':'Posting is closed'}
  function paintList(){if(!c)return;let ns=shown(c,notes).slice().reverse();if(mineOnly)ns=ns.filter(n=>n.mine);$('#cnt').textContent=shown(c,notes).length;
@@ -115,8 +123,8 @@ function listHTML(c,ns,names,mineOnly){const T=tplOf(c),card=n=>noteHTML(n,names
 /* Notes land in an organic scatter. When the wall allows it, anyone can drag a note; the new place is shared with everyone. */
 function mountBoard(el,id,onCanvas,opts={}){ /* returns the board, so screens can adjust it */let c=null,notes=[],moves={};
  const movable=()=>!!c&&c.mode!=='grouped'&&(caps.host||c.allowMove!==false);
- const B=NPIBoard.create(el,{noteHTML:n=>noteHTML(n,c&&showNames(c)),movable,wheelPan:!!opts.wheelPan,onAdd:opts.onAdd,onOpen:opts.onOpen,
-  onMove:(k,x,y,z)=>store.moveNote(id,k,x,y,z).catch(err=>{toast(err.message||'Could not move the note');throw err})});
+ const B=NPIBoard.create(el,{noteHTML:n=>noteHTML(n,c&&showNames(c)),movable,wheelPan:!!opts.wheelPan,onAdd:opts.onAdd,onOpen:opts.onOpen,canAdd:()=>!!c&&isOpen(c),
+  onMove:(k,x,y,z,sz)=>store.moveNote(id,k,x,y,z,sz).catch(err=>{toast(err.message||'Could not move the note');throw err})});
  unsubs.push(()=>B.destroy());
  const paint=()=>{if(!c)return;const vis=shown(c,notes),T=tplOf(c),st=stepOf(c);onCanvas&&onCanvas(c,vis);
   const mv={};Object.entries(moves||{}).forEach(([k,v])=>{if(v&&(v.x>2||v.y>2))mv[k]=v});   // older walls saved 0-1 fractions: ignore those
@@ -155,7 +163,7 @@ function wall(id){
  let cur=null;const stepBtns=$('#wsteps');
  if(stepBtns)stepBtns.onclick=e=>{const b=e.target.closest('[data-step]');if(!b||!cur)return;const st=stepOf(cur);store.saveCanvas(id,{step:Math.max(0,Math.min(st.n-1,st.i+(+b.dataset.step)))}).catch(err=>toast(err.message||'Could not change step'))};
  wB=mountBoard($('#pboard'),id,(c,vis)=>{if(!c)return;cur=c;WP.update(compOpts(c));$('#wadd').disabled=!isOpen(c);const st=stepOf(c);$('#wl').textContent=st?`Step ${st.i+1} of ${st.n} · ${st.z.n}`:(c.label||'');$('#wq').textContent=st?st.z.q:c.question;
-  if(stepBtns){stepBtns.hidden=!st||!caps.host;if(st){stepBtns.querySelector('[data-step="-1"]').disabled=st.i===0;stepBtns.querySelector('[data-step="1"]').disabled=st.i===st.n-1}}$('#ws').innerHTML=statusPill(c);$('#wc').textContent=vis.length+(vis.length===1?' note':' notes');$('#wcode').textContent=c.code?'or enter code '+c.code:'';$('#qrcode2').textContent=c.code||''},{wheelPan:true,onOpen:k=>{const n=wB.note(k),c=wB.wall();if(n&&canEdit(c,n))WP.edit(editOpts(id,n),compOpts(c))},onAdd:(z,x,y)=>{const c=wB.wall();if(!isOpen(c))return;const st=stepOf(c);spotW.xy=x!=null?{x,y}:null;WP.open(Object.assign(compOpts(c),z&&!st?{zone:z}:{}))}});
+  if(stepBtns){stepBtns.hidden=!st||!caps.host;if(st){stepBtns.querySelector('[data-step="-1"]').disabled=st.i===0;stepBtns.querySelector('[data-step="1"]').disabled=st.i===st.n-1}}$('#ws').innerHTML=statusPill(c);$('#wc').textContent=vis.length+(vis.length===1?' note':' notes');$('#wcode').textContent=c.code?'or enter code '+c.code:'';$('#qrcode2').textContent=c.code||''},{wheelPan:true,onOpen:k=>{const n=wB.note(k),c=wB.wall();peek(c,n,()=>WP.edit(editOpts(id,n),compOpts(c)))},onAdd:(z,x,y,d)=>{const c=wB.wall();if(!isOpen(c))return;const st=stepOf(c);spotW.xy=x!=null?{x,y}:null;spotW.done=d&&d.done;WP.open(Object.assign(compOpts(c),z&&!st?{zone:z}:{}))}});
 }
 
 /* =============== PUBLIC VIEW (never names): anyone with the page can read it and, while posting is open, add a note.

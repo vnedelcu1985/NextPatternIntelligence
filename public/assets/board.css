@@ -92,3 +92,23 @@
 .mk-ed{position:absolute;z-index:7;min-width:120px;padding:2px 4px;margin:-3px 0 0 -5px;border:2px dashed var(--navy);border-radius:6px;background:rgba(255,255,255,.85);font-family:'Inter Tight',system-ui,sans-serif;resize:none;overflow:hidden;outline:none;white-space:pre}
 @media (max-width:640px){.mk-bar{max-width:calc(100vw - 40px)}.mk-open span{display:none}}
 .printarea .mk{display:none}
+/* resizing a note: a corner handle, shown on hover or when the note is selected */
+.nb-rs{position:absolute;right:-6px;bottom:-6px;width:26px;height:26px;border-radius:8px;background:#fff;border:2px solid var(--ink);opacity:0;cursor:nwse-resize;touch-action:none;transition:opacity .15s;z-index:2}
+.nb-rs::after{content:"";position:absolute;right:5px;bottom:5px;width:9px;height:9px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink)}
+.nb-notes .note:hover>.nb-rs,.nb-notes .note:focus>.nb-rs,.nb-notes .note:focus-within>.nb-rs{opacity:1}
+@media (pointer:coarse){.nb-rs{width:34px;height:34px;right:-10px;bottom:-10px}}
+/* the pad of blank notes, and blank notes waiting to be written */
+.nb-pad{position:absolute;right:14px;bottom:14px;z-index:5;display:grid;justify-items:center;gap:4px;padding:10px 12px 8px;border-radius:16px;background:var(--tile,#fff);border:1px solid var(--line);box-shadow:0 10px 24px -14px rgba(27,42,68,.45);cursor:grab;touch-action:none;user-select:none}
+.nb-pad[hidden]{display:none}
+.nb-pad:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.nb-pad span{font:600 12px/1.2 'Inter Tight',sans-serif;color:var(--soft)}
+.nb-pstack{position:relative;width:54px;height:44px}
+.nb-pstack i,.nb-pstack b{position:absolute;left:0;width:54px;height:38px;border-radius:2px;background:#FBE98A}
+.nb-pstack i:nth-child(1){top:6px;background:#E9D55F}.nb-pstack i:nth-child(2){top:3px;background:#F3DF72}.nb-pstack b{top:0;background:#FFF1A8;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.nb-pad:hover .nb-pstack b{transform:rotate(-4deg) translate(-2px,-3px);transition:transform .15s}
+.nb-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.92;rotate:-3deg;box-shadow:0 22px 30px -12px rgba(0,0,0,.45)}
+.nb-notes .nb-draft{display:grid;place-items:center;outline:2px dashed rgba(43,42,40,.28);outline-offset:-8px;cursor:grab}
+.nb-dh{font:600 15px/1.2 'Inter Tight',sans-serif;color:rgba(43,42,40,.55);text-align:center}
+.nb-dx{position:absolute;right:6px;top:4px;width:30px;height:30px;border:0;border-radius:8px;background:none;font-size:20px;color:rgba(43,42,40,.55);cursor:pointer}
+.nb-dx:hover{background:rgba(0,0,0,.06)}
+.mk-bar .mk-pw i{display:block;border-radius:50%;background:currentColor}

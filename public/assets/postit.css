@@ -222,3 +222,10 @@ body>.cpanel{position:fixed;z-index:200}
 .btn.wdel{background:transparent;border-color:#C2412D;color:#A3341F}
 .btn.wdel:hover{background:#FBEAE6}
 .host .wdanger .wdrow .btn.armed{background:#C2412D;border-color:#C2412D;color:#fff}
+/* a note opened to read */
+.peek{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:rgba(27,42,68,.38);animation:pkin .18s ease-out}
+.peek-in{display:grid;gap:16px;justify-items:center;width:min(560px,100%)}
+.peek .peek-note{position:relative;width:100%;min-height:min(340px,60vh);max-height:72vh;overflow:auto;font-size:clamp(22px,3.4vw,30px);line-height:1.35;padding:34px 30px 46px;rotate:-1deg;box-shadow:0 30px 50px -20px rgba(0,0,0,.45)}
+.peek-acts{display:flex;gap:10px}
+.peek-acts .btn{background:#fff}.peek-acts .btn.solid{background:var(--navy);color:#fff}
+@keyframes pkin{from{opacity:0}to{opacity:1}}

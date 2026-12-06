@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS postit_positions (
   x             DECIMAL(9,2) NOT NULL,                        -- board units across (a note is 184 x 128)
   y             DECIMAL(9,2) NOT NULL,                        -- board units down
   zone          VARCHAR(24)  NULL,                            -- template zone the note was dropped in
+  size          DECIMAL(4,2) NULL,                            -- the note's size if someone resized it (1 = normal)
   moved_by      CHAR(64)     NOT NULL,                        -- device hash, for rate limiting
   updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (canvas_id, note_id),
