@@ -39,6 +39,12 @@ If there is little evidence for a layer, say so in \"read\" and set its confiden
 $lines = array_map(fn($n) => $n['id'] . ': [' . (KINDS[$n['kind']] ?? $n['kind']) . ' · ' . (WHERE[$n['layer']] ?? 'Whole organisation') . ($n['cause'] ? ' · ' . (CAUSES[$n['cause']] ?? $n['cause']) : '') . ($n['source'] !== '' ? ' · ' . preg_replace('/\s+/', ' ', $n['source']) : '') . '] ' . preg_replace('/\s+/', ' ', $n['text']), $notes);
 $input = "$rules\n\nOrganisation: $ctx\n\nIntake answers (indicative):\n" . ($ix ? implode("\n", $ix) : '- none') . "\n\nNotes (id: [kind · where · cause · source] text):\n" . ($lines ? implode("\n", $lines) : '(no notes yet)');
 
+// our own diagnosis so far (the hosts' view)
+$W = clean_work(jdec($c['work_json'] ?? null, [])); $LN = ['S' => 'Strategic', 'T' => 'Tactical', 'O' => 'Operational', 'V' => 'Value', 'W' => 'Whole organisation']; $ours = [];
+if ($W['problem'] !== '') $ours[] = 'Problem: ' . $W['problem'];
+foreach ($W['causes'] as $x) $ours[] = "Root cause ({$x['st']}, {$LN[$x['l']]}): {$x['t']}";
+foreach ($W['recs'] as $x) $ours[] = "Recommendation: {$x['what']}" . ($x['why'] !== '' ? " (why: {$x['why']})" : '') . '; owner ' . ($x['owner'] !== '' ? $x['owner'] : 'not set') . "; when {$x['timing']}";
+if ($ours) $input .= "\n\nOur own diagnosis so far (the hosts' view; reflect it, and say where the evidence is thin):\n- " . implode("\n- ", array_map(fn($l) => preg_replace('/\s+/', ' ', $l), $ours));
 // the team's own words from linked sessions (approved and visible notes only; never names)
 $zoneNames = is_array($b['zones'] ?? null) ? $b['zones'] : [];
 $sess = [];

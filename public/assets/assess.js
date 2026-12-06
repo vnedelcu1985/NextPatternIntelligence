@@ -105,13 +105,16 @@
 
   /* ---------------- state ---------------- */
   const KEY = 'npi-assess-v2', RKEY = 'npi-assess-result-v2';
-  const fresh = () => ({ ver: 'quick', profile: { type: 'business' }, ans: {}, block: {}, step: 0, person: { name: '', email: '' } });
+  const fresh = () => ({ ver: 'quick', profile: { type: 'business' }, ans: {}, block: {}, step: 0 });
+  // broad categories: enough to read answers by, not enough to identify anyone
+  const REGIONS = ['Ontario', 'Quebec', 'British Columbia', 'Prairies (Alberta, Saskatchewan, Manitoba)', 'Atlantic Canada', 'Northern Canada', 'United States', 'Europe', 'Elsewhere', 'Prefer not to say'];
+  const WHY = ['Growth', 'Cost pressure', 'Change underway', 'People and capacity', 'Unclear direction', 'Service or quality issues', 'Just exploring', 'Prefer not to say'];
   let st = store(KEY) || fresh();
   // an intake someone started and left: they choose to continue or start over
   const inProgress = () => (st.step || 0) > 0 || Object.keys(st.ans || {}).length > 0;
   let resumed = false;
   // back to an intake from its results ("Adjust answers", "Take the full intake")
-  const restore = (r, ver) => { st = { ...fresh(), ver: ver || r.ver, profile: { ...(r.profile || {}) }, ans: { ...(r.ans || {}) }, block: JSON.parse(JSON.stringify(r.block || {})), person: { ...(r.person || { name: '', email: '' }) }, keep: !!(r.saved && r.saved.keep), step: ver ? 0 : 1 }; resumed = true; save(); stat('start'); };
+  const restore = (r, ver) => { st = { ...fresh(), ver: ver || r.ver, profile: { ...(r.profile || {}) }, ans: { ...(r.ans || {}) }, block: JSON.parse(JSON.stringify(r.block || {})), research: !!(r.saved && r.saved.research), step: ver ? 0 : 1 }; resumed = true; save(); stat('start'); };
   const startOver = el => { const team = st.team; st = fresh(); if (team) st.team = team; resumed = true; save(); form(el); window.scrollTo({ top: 0 }); };
   const save = () => store(KEY, st);
   const pubWords = () => st.profile.type !== 'business';
@@ -304,7 +307,6 @@
       $('aCont').onclick = () => { resumed = true; form(el); }; $('aNew').onclick = () => startOver(el); return;
     }
     resumed = true;
-    st.person = st.person || { name: '', email: '' };
     const S = secs(), i = st.step, k = S[i][0], full = st.ver === 'full', P = st.profile, pub = pubWords(), last = i === S.length - 1;
     let body = '';
     if (k === 'start') body = `
@@ -313,24 +315,20 @@
       <div class="aver" role="radiogroup" aria-label="Version">
         <button type="button" role="radio" data-ver="quick" aria-checked="${!full}"><b>Quick</b><span>${VBLURB.quick}</span><small>About 5 minutes · 15 questions</small></button>
         <button type="button" role="radio" data-ver="full" aria-checked="${full}"><b>Full</b><span>${VBLURB.full}</span><small>About 10 minutes · 33 questions</small></button></div>
-      <h3 class="asub">About you</h3>
-      <div class="agrid">
-        <div class="fld"><label for="pName">Your name</label><input id="pName" value="${esc(st.person.name)}" autocomplete="name" maxlength="80"></div>
-        <div class="fld"><label for="pEmail">Email</label><input id="pEmail" type="email" value="${esc(st.person.email)}" autocomplete="email" maxlength="160" inputmode="email"><span class="small">We email you a link to your results that works for 5 days. Without an email, the link works for 1 day.</span></div>
-      </div>
       <h3 class="asub">About your organisation</h3>
-      <p class="small" style="margin:-4px 0 12px">This gives us a general understanding of your organisation. We read organisations partly by their size, sector and where they are. The organisation’s name is optional.</p>
+      <p class="small" style="margin:4px 0 12px">No names needed. These broad details help us read your answers: organisations differ by size, sector and where they are.</p>
       <div class="agrid">
-        <div class="fld"><label for="aName">Organisation or team <span class="small">(optional)</span></label><input id="aName" value="${esc(P.name || '')}" placeholder="Client services division" maxlength="120"></div>
-        <div class="fld"><label for="aType">Type</label><select id="aType">${[['business', 'Business'], ['public', 'Public sector'], ['nonprofit', 'Non-profit']].map(([v, n]) => `<option value="${v}" ${P.type === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-        <div class="fld"><label for="aSector">Sector</label><select id="aSector">${['Professional services', 'Technology', 'Financial services', 'Health and care', 'Government and public services', 'Education', 'Community and social services', 'Manufacturing', 'Retail and hospitality', 'Construction and property', 'Other'].map(v => `<option ${P.sector === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div class="fld"><label for="aSize">People</label><select id="aSize">${['Under 50', '50 to 250', '250 to 1,000', 'Over 1,000'].map(v => `<option ${P.size === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div class="fld"><label for="aCity">City</label><input id="aCity" value="${esc(P.city || '')}" placeholder="Toronto" autocomplete="address-level2" maxlength="60"></div>
-        <div class="fld"><label for="aRegion">Province, state or country</label><input id="aRegion" value="${esc(P.region || '')}" placeholder="Ontario, Canada" autocomplete="address-level1" maxlength="80"></div>
-        <div class="fld"><label for="aRole">Your role</label><select id="aRole">${['Leadership', 'Management', 'Front line', 'Board or adviser'].map(v => `<option ${P.role === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aType">Type</label><select id="aType">${[['business', 'Private business'], ['public', 'Public sector'], ['nonprofit', 'Non-profit'], ['other', 'Other'], ['na', 'Prefer not to say']].map(([v, n]) => `<option value="${v}" ${P.type === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aSector">Sector</label><select id="aSector">${['Professional services', 'Technology', 'Financial services', 'Health and care', 'Government and public services', 'Education', 'Community and social services', 'Manufacturing', 'Retail and hospitality', 'Construction and property', 'Other', 'Prefer not to say'].map(v => `<option ${P.sector === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aSize">People</label><select id="aSize">${['Under 50', '50 to 250', '250 to 1,000', 'Over 1,000', 'Prefer not to say'].map(v => `<option ${P.size === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aRegion">Region</label><select id="aRegion">${REGIONS.map(v => `<option ${P.region === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aRole">Your role</label><select id="aRole">${['Leadership', 'Management', 'Front line', 'Supporting function', 'Board or adviser', 'Prefer not to say'].map(v => `<option ${P.role === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="fld"><label for="aWhy">What brings you here? <span class="small">(optional)</span></label><select id="aWhy"><option value="">Choose one</option>${WHY.map(v => `<option ${P.why === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       </div>
-      <label class="acheck" style="margin-top:16px"><input type="checkbox" id="aKeep" ${st.keep ? 'checked' : ''}> <span>After 30 days, Next Pattern Intel may keep an anonymised copy (no names, no email, no city) to learn how organisations work.</span></label>
-      <p class="small" style="margin:10px 0 0">We keep your answers for 30 days so we can follow up if you ask us to, then delete them. Your name and email are never sent to AI. <a href="#privacy">How we handle your information</a></p>
+      <div class="aperm"><h3 class="asub" style="margin-top:18px">Your participation. Your choice.</h3>
+        <p class="small" style="margin:4px 0 10px">You can use this without identifying yourself. Your answers stay in this browser unless you choose to share them.</p>
+        <label class="acheck"><input type="checkbox" id="aRes" ${st.research ? 'checked' : ''}> <span><b>Contribute my answers to research.</b> Without anything that identifies you, we may use them to understand emerging challenges, improve our tools and share broader insights. Kept for up to two years.</span></label>
+        <p class="small" style="margin:10px 0 0">If you’d like to talk to us, you can ask at the end. <a href="#privacy">How we handle your information</a></p></div>
       <input type="text" id="aWeb" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">`;
     else if (LAYERS.some(L => L.k === k)) { const L = LAYERS.find(x => x.k === k);
       body = `<div class="alayer"><h2><span class="lk2">${L.k}</span>${L.n}<small>${L.who}</small></h2><p class="small" style="margin:-2px 0 6px">${esc(window.NPIRubric ? NPIRubric.AREAS[L.k].about : '')}</p>
@@ -358,9 +356,9 @@
       r.addEventListener('pointerup', () => { if (box.dataset.set !== '1') take(); });   // a tap on the middle counts too
       r.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && box.dataset.set !== '1') { e.preventDefault(); take(); } }); });
     el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { prof(); st.ver = b.dataset.ver; save(); form(el); });
-    const prof = () => { if (!$('aType')) return; st.profile = { name: $('aName').value.trim(), type: $('aType').value, sector: $('aSector').value, size: $('aSize').value, city: $('aCity').value.trim(), region: $('aRegion').value.trim(), role: $('aRole').value };
-      st.person = { name: $('pName').value.trim(), email: $('pEmail').value.trim() }; st.keep = $('aKeep').checked; st.hp = ($('aWeb') || {}).value || ''; save(); };
-    if (k === 'start') { ['aName', 'aSector', 'aSize', 'aCity', 'aRegion', 'aRole', 'pName', 'pEmail', 'aKeep'].forEach(id => $(id).addEventListener('change', prof)); $('aType').addEventListener('change', () => { prof(); form(el); }); }
+    const prof = () => { if (!$('aType')) return; st.profile = { type: $('aType').value, sector: $('aSector').value, size: $('aSize').value, region: $('aRegion').value, role: $('aRole').value, why: $('aWhy').value };
+      st.research = $('aRes').checked; st.hp = ($('aWeb') || {}).value || ''; save(); };
+    if (k === 'start') { ['aSector', 'aSize', 'aRegion', 'aRole', 'aWhy', 'aRes'].forEach(id => $(id).addEventListener('change', prof)); $('aType').addEventListener('change', () => { prof(); form(el); }); }
     el.querySelector('.wpane').addEventListener('click', e => {
       const b = e.target.closest('[data-q]');
       if (b) { const id = b.dataset.q, v = b.dataset.v; st.ans[id] = v === 'dk' ? 'dk' : (isNaN(+v) ? v : +v); save();
@@ -372,12 +370,7 @@
     });
     // a section can't be left with questions unanswered; going back is always free
     const check = () => { $('aErr').textContent = '';
-      if (k === 'start') { prof(); const bad = [];
-        if (!st.profile.city) bad.push('aCity'); if (!st.profile.region) bad.push('aRegion');
-        if (st.person.email && !validEmail(st.person.email)) bad.push('pEmail');
-        el.querySelectorAll('.fld input').forEach(x => x.classList.toggle('bad', bad.includes(x.id)));
-        if (bad.length) { $('aErr').textContent = bad.includes('pEmail') ? 'Check your email address.' : 'Add your city and your province, state or country.'; $(bad[0]).focus(); return false; }
-        return true; }
+      if (k === 'start') { prof(); return true; }
       const miss = secItems(k).filter(id => st.ans[id] == null);
       miss.forEach(id => $('aq-' + id).classList.add('miss'));
       if (miss.length) { $('aErr').textContent = miss.length === 1 ? 'One question left. “Don’t know” is an answer too.' : `${miss.length} questions left. “Don’t know” is an answer too.`; $('aq-' + miss[0]).scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
@@ -389,8 +382,8 @@
       const r = compute(st), b = $('wNext'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Saving';
       stat('done');
       try { if (window.NPICases) r.saved = await NPICases.submit(r, st, { website: st.hp || '', t: Date.now() - shownAt }); }
-      catch (e) { r.saveError = e.message || 'Your results couldn’t be saved, so there is no link this time.'; }
-      r.person = { ...st.person }; store(RKEY, r); st = fresh(); resumed = false; save(); location.hash = 'results'; };
+      catch (e) { r.saveError = e.message || 'Your answers couldn’t be shared this time. Your results are still here, in this browser.'; }
+      store(RKEY, r); st = fresh(); resumed = false; save(); location.hash = 'results'; };
     const back = () => { if (i > 0) go(i - 1); };
     $('wNext').onclick = next; $('wBack').onclick = back;
     // two taps, so nothing is lost by accident
@@ -398,12 +391,12 @@
       b.onclick = () => { if (!armed) { armed = true; b.textContent = label; b.classList.add('arm'); setTimeout(() => { armed = false; if (b.isConnected) { b.textContent = was; b.classList.remove('arm'); } }, 3000); return; } fn(); }; };
     twoTap('wClear', 'Tap again to clear everything', () => startOver(el));
     twoTap('wClrSec', k === 'start' ? 'Tap again to clear these details' : 'Tap again to clear this section', () => {
-      if (k === 'start') { st.person = { name: '', email: '' }; st.profile = { type: st.profile.type || 'business' }; st.keep = false; }
+      if (k === 'start') { st.profile = { type: 'business' }; st.research = false; }
       else { secItems(k).forEach(id => delete st.ans[id]); delete st.block[k]; }
       save(); form(el); });
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const j = +b.dataset.go; if (j <= i) return go(j); if (!check()) return;
       for (let x = i + 1; x < j; x++) if (secItems(secs()[x][0]).some(id => st.ans[id] == null)) return go(x); go(j); });
-    if ($('aEx')) $('aEx').onclick = () => { const keep = { person: st.person, team: st.team }; st = JSON.parse(JSON.stringify(EXAMPLE)); Object.assign(st, keep); st.step = 0; save(); form(el); };
+    if ($('aEx')) $('aEx').onclick = () => { const keep = { team: st.team }; st = JSON.parse(JSON.stringify(EXAMPLE)); Object.assign(st, keep); st.step = 0; save(); form(el); };
     if (!form.swiped || form.swiped !== el) { form.swiped = el; swipe(el, () => $('wNext') && $('wNext').click(), () => $('wBack') && $('wBack').click()); }
     done();
   }
@@ -471,11 +464,14 @@
           ${r.stage != null ? `<div class="stages">${STAGES.map((s, j) => `<div class="${j <= r.stage ? 'on' : ''}"><i></i><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>${r.load >= 60 ? `<p class="anote">Readiness is held back here: with this little ${ROOM.toLowerCase()}, there’s no room to act early on what you see.</p>` : ''}` : '<p class="small">Not answered.</p>'}</div>`
           : own ? `<div><h3>Go further</h3><p style="margin:0 0 12px">The full intake adds decision rights, value detail, readiness, and what gets in the way in each layer. It narrows the range, but it is still one person’s view.</p><button class="btn" data-full type="button">Take the full intake</button></div>` : ''}</div>`]
     ];
-    if (own) parts.push(['Keep this and next step', `<div class="rgrid"><div class="rkeep"></div><div class="rtalk"><h3>Want someone to help you understand this?</h3><p style="margin:0 0 14px">We can walk through it with you, look deeper with your team and tell you what we see. No pitch: just a conversation.</p><a class="btn solid" href="#talk">Talk to us</a>
-        <div class="rbtns" style="margin-top:18px"><button class="btn quiet" type="button" data-adjust>Adjust answers</button>${!full ? '<button class="btn quiet" data-full type="button">Take the full intake</button>' : ''}</div></div></div>`]);
+    if (own) parts.push(['Next step', `<div class="rgrid"><div class="rtalk rreq"></div><div><h3>Continue on your own</h3>
+        <p style="margin:0 0 12px">Take it to your team: the <a href="#canvas-npc">Next Pattern Canvas</a> helps you work through where it hurts, what sits underneath and what to do first. If you’d like us involved, you can ask from there too.</p>
+        <a class="btn" href="#canvas-npc">Go to the canvas</a>
+        <p class="small" style="margin:16px 0 0">${r.saved && r.saved.research ? 'Thank you: your answers were contributed to research, without anything that identifies you.' : r.saved && r.saved.team ? 'Your answers went to the team intake you were invited to, without your name.' : 'Your answers stay in this browser. Nothing was sent to us.'}${r.saveError ? ' ' + esc(r.saveError) : ''}</p>
+        <div class="rbtns" style="margin-top:14px"><button class="btn quiet" type="button" data-adjust>Adjust answers</button>${!full ? '<button class="btn quiet" data-full type="button">Take the full intake</button>' : ''}</div></div></div>`]);
     el.innerHTML = `<div class="ares">
       <div class="rhead"><div><p class="small" style="margin:0 0 8px">${esc(r.name)}${meta ? ' · ' + meta : ''}</p><h1>${opts.host || opts.client ? 'The intake' : 'Where to look first'}</h1></div>
-        ${r.saved && r.saved.code ? `<p class="rcode">Intake code <b>${esc(r.saved.code)}</b></p>` : ''}</div>
+        </div>
       <nav class="rnav" aria-label="Parts">${parts.map(([t], j) => `<button type="button" data-part="${j}" aria-label="Part ${j + 1}: ${esc(t)}" ${j === 0 ? 'aria-current="true"' : ''}></button>`).join('')}<span class="rnav-t"></span></nav>
       <div class="rparts">${parts.map(([t, h], j) => `<section class="rpart panel${j === 0 ? ' on' : ''}" data-p="${j}"><h2 class="rph"><span>${j + 1}</span>${esc(t)}</h2>${h}</section>`).join('')}</div>
       <div class="rpnav"><button class="btn" type="button" data-step="-1">‹ Back</button><span class="small rpn"></span><button class="btn solid" type="button" data-step="1">Next ›</button></div>
@@ -495,7 +491,7 @@
     const goF = () => { restore(r, 'full'); location.hash = 'assess'; };
     el.querySelectorAll('[data-full]').forEach(b => b.onclick = goF);
     el.querySelectorAll('[data-adjust]').forEach(b => b.onclick = () => { restore(r); location.hash = 'assess'; });
-    if (own && window.NPICases) NPICases.keepBox(el.querySelector('.rkeep'), r, x => store(RKEY, x));
+    if (own && window.NPICases) NPICases.requestBox(el.querySelector('.rreq'), { source: 'intake', intake: r });
   }
 
   /* ---------------- samples, Studio tab, home ---------------- */

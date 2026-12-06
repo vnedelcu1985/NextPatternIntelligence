@@ -3,7 +3,7 @@
    their own read of each layer, an AI draft that the host edits, and a readout the client sees for 30 days.
 
    NPICases.submit(r, state, hp)          saves a finished intake: its code (NPI-I-12345) and private link (5 days with an email, 1 day without)
-   NPICases.keepBox(el, r, keep)           "Keep this" on the results page: the code, the link, adding an email, consent
+   NPICases.requestBox(el, opts)          "Would you like to explore this further?": a request to talk, which becomes an engagement
    NPICases.client(el, token)              a client's private link (#r-<token>): the readout and their intake
    NPICases.studio(el, tab)                the Studio tabs: 'cases' and 'intakes'
    Answers are kept for 30 days (or while the intake is in an open case file); the link itself ends sooner.
@@ -49,10 +49,12 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     return `- ${ROLES.includes(x.role) ? x.role : 'Unknown role'}, ${x.ver === 'full' ? 'full' : 'quick'} intake: Strategic ${num(x.S)}, Tactical ${num(x.T)}, Operational ${num(x.O)} out of 100; breathing room ${num(x.room)}; value delivered ${num(x.delivered)}, realised ${num(x.realised)}${A().ZONES[x.zone] ? '; zone ' + A().ZONES[x.zone].n : ''}${blk.length ? '; what gets in the way: ' + blk.join('; ') : ''}`; };
   // what the AI sees: no organisation name, no city, no names (notes carry roles)
   function aiInput(c, notes, ix, sessions) {
-    const P = c.profile || {}, cs = CAUSE();
+    const P = c.profile || {}, cs = CAUSE(), W = cleanWork(c.work), LN = { S: 'Strategic', T: 'Tactical', O: 'Operational', V: 'Value', W: 'Whole organisation' };
+    const ours = [W.problem && 'Problem: ' + W.problem, ...W.causes.map(x => `Root cause (${x.st}, ${LN[x.l]}): ${x.t}`), ...W.recs.map(x => `Recommendation: ${x.what}${x.why ? ' (why: ' + x.why + ')' : ''}; owner ${x.owner || 'not set'}; when ${x.timing}`)].filter(Boolean);
     const ctx = [P.type, P.sector, P.size && P.size + ' people', P.region].filter(Boolean).join(', ') || 'not given';
     return `${RULES}\n\nOrganisation: ${ctx}\n\nIntake answers (indicative):\n${ix.map(ixLine).join('\n') || '- none'}\n\nNotes (id: [kind · where · cause · source] text):\n` +
       (notes.map(n => `${n.id}: [${KIND[n.kind] || n.kind} · ${ATN[n.layer] || 'Whole organisation'}${n.cause ? ' · ' + (cs[n.cause] || n.cause) : ''}${n.source ? ' · ' + n.source.replace(/\s+/g, ' ') : ''}] ${n.text.replace(/\s+/g, ' ')}`).join('\n') || '(no notes yet)') +
+      (ours.length ? '\n\nOur own diagnosis so far (the hosts\' view; reflect it, and say where the evidence is thin):\n' + ours.map(x => '- ' + x.replace(/\s+/g, ' ')).join('\n') : '') +
       ((sessions || []).length ? '\n\nSession notes (the team\'s own words; no names):\n' + sessions.map(w => `Wall: ${w.question.replace(/\s+/g, ' ')}\n` + w.notes.map(n => `- ${n.zone ? '[' + n.zone + '] ' : ''}${n.text.replace(/\s+/g, ' ')}`).join('\n')).join('\n') : '');
   }
   // the notes on a case file's linked walls, for the AI: approved and visible only, text and field only (never names)
@@ -86,8 +88,30 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     Object.entries(x.block || {}).forEach(([k, l]) => { if (['S', 'T', 'O', 'V'].includes(k) && Array.isArray(l)) block[k] = l.filter(c => causes.has(c)).slice(0, 2); });
     const pe = x.person || {}, em = s(pe.email, 160);
     return { ver: x.ver === 'full' ? 'full' : 'quick', ans, block, person: { name: s(pe.name, 80), email: /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(em) ? em : '' },
-      profile: { name: s(P.name, 120), type: ['business', 'public', 'nonprofit'].includes(P.type) ? P.type : 'business', sector: s(P.sector, 60), size: s(P.size, 30), city: s(P.city, 60), region: s(P.region, 80), role: s(P.role, 40) } };
+      profile: { name: s(P.name, 120), type: ['business', 'public', 'nonprofit', 'other', 'na'].includes(P.type) ? P.type : 'business', sector: s(P.sector, 60), size: s(P.size, 30), city: s(P.city, 60), region: s(P.region, 80), role: s(P.role, 40), why: s(P.why, 60) } };
   }
+  // a request to talk: what they want, who to reply to, and (only if they chose) their intake or canvas notes
+  const REQ_KINDS = { results: 'Talk through my results', work: 'Explore working with Next Pattern Intel', session: 'Run a session with our team', other: 'Something else' };
+  function cleanRequest(o) { const s = (v, m) => String(v ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, m), em = s(o.email, 160);
+    const cv = o.canvas && typeof o.canvas === 'object' ? { name: s(o.canvas.name, 80), template: s(o.canvas.template, 24), notes: (Array.isArray(o.canvas.notes) ? o.canvas.notes : []).slice(0, 120).map(n => ({ t: s(n.t, 280), z: s(n.z, 40) })).filter(n => n.t) } : null;
+    return { kind: REQ_KINDS[o.kind] ? o.kind : 'other', source: ['intake', 'canvas', 'talk'].includes(o.source) ? o.source : 'talk', name: s(o.name, 80), email: /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(em) ? em : '',
+      org: s(o.org, 120), message: String(o.message ?? '').trim().slice(0, 2000), intake: o.intake ? (c => (delete c.person, c.profile.name = '', c.profile.city = '', c))(cleanIntake(o.intake)) : null, canvas: cv && (cv.notes.length || cv.name) ? cv : null,
+      website: s(o.website, 80), t: +o.t || 0 }; }
+  // the case file's own work: the first conversation, the diagnosis, recommendations and follow-up
+  function cleanWork(w) { w = w || {}; const s = (v, m) => String(v ?? '').trim().slice(0, m), one = (v, list, d) => list.includes(v) ? v : d;
+    return { first: s(w.first, 3000), problem: s(w.problem, 800), hurts: Object.fromEntries(['S', 'T', 'O', 'V'].map(k => [k, s((w.hurts || {})[k], 600)])),
+      causes: (Array.isArray(w.causes) ? w.causes : []).slice(0, 12).map(c => ({ t: s(c.t, 400), l: one(c.l, ['S', 'T', 'O', 'V', 'W'], 'W'), st: one(c.st, ['suspected', 'confirmed'], 'suspected'), ev: s(c.ev, 60) })).filter(c => c.t),
+      recs: (Array.isArray(w.recs) ? w.recs : []).slice(0, 12).map(r => ({ what: s(r.what, 300), why: s(r.why, 400), owner: s(r.owner, 60), effort: one(r.effort, ['low', 'medium', 'high'], 'medium'), impact: one(r.impact, ['low', 'medium', 'high'], 'medium'), timing: one(r.timing, ['now', 'next', 'later'], 'next') })).filter(r => r.what),
+      follow: (Array.isArray(w.follow) ? w.follow : []).slice(0, 60).map(f => ({ at: s(f.at, 10), t: s(f.t, 800) })).filter(f => f.t) }; }
+  // preparing a first conversation: the AI sees what they asked and their answers, never their name, email or organisation
+  const ENG_RULES = `You help two consultants at Next Pattern Intel prepare a first conversation with someone who asked to talk. Write in British English: plain, calm, no jargon.
+The intake is one person's self-reported answers: indicative, not a verdict. Never invent facts and never name anyone.
+Return JSON only: {"summary":"2 to 4 sentences: what they seem to be facing, and what they asked for","questions":["5 to 7 open questions for the first conversation"]}
+The questions should cover: where they feel it most; what sits behind their lowest and highest answers; what they have already tried; what a good outcome would look like; and one question that lets us explain how we look at organisations (three layers, the value they produce, and breathing room).`;
+  function engInput(e) { const r = e.intake ? summ(resultOf(e.intake)) : null;
+    return `${ENG_RULES}\n\nThey asked for: ${REQ_KINDS[e.kind] || e.kind} (from ${e.source === 'intake' ? 'their intake results' : e.source === 'canvas' ? 'a canvas page' : 'the contact page'}).\nTheir message: ${String(e.message || '').replace(/\s+/g, ' ') || '(none)'}\n` +
+      (r ? `Their intake (indicative, out of 100): ${JSON.stringify(r)}\n` : 'No intake attached.\n') + (e.canvas && e.canvas.notes && e.canvas.notes.length ? `Their canvas notes (${e.canvas.name}):\n` + e.canvas.notes.map(n => `- ${n.z ? '[' + n.z + '] ' : ''}${n.t}`).join('\n') : ''); }
+  const cleanEngAI = x => ({ summary: String((x && x.summary) || '').slice(0, 1200), questions: (Array.isArray(x && x.questions) ? x.questions : []).map(q => String(q).slice(0, 300)).filter(Boolean).slice(0, 8), at: now() });
   // an intake record, read back: the scores are always recomputed from the answers, never stored
   const resultOf = i => { const r = A().compute({ ver: i.ver, profile: i.profile, ans: i.ans, block: i.block || {} }); r.date = (i.createdAt || '').slice(0, 10) || r.date; return r; };
 
@@ -96,6 +120,7 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     const K = 'npi-cases-v1';
     const load = () => { try { return JSON.parse(localStorage.getItem(K)) || null; } catch (e) { return null; } };
     let st = load() || { intakes: {}, cases: {}, notes: {}, n: 0 };
+    st.engagements = st.engagements || {};
     const save = () => { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) { } };
     const nid = () => String(++st.n);
     const nowPlus = d => new Date(Date.now() + d * DAY).toISOString();
@@ -106,6 +131,8 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     function cleanup() {   // the same rules as api/cleanup.php
       Object.values(st.intakes).forEach(i => { if (i.caseId || live(i)) return;
         if (i.keep) { i.profile.name = ''; i.profile.city = ''; i.token = null; i.anon = true; } else delete st.intakes[i.id]; });
+      // closed engagements are kept six months, then deleted
+      Object.values(st.engagements || {}).forEach(e => { if (e.status === 'closed' && e.closedAt && Date.parse(e.closedAt) < Date.now() - 182 * DAY) delete st.engagements[e.id]; });
     }
     if (!st.seeded) seed();
     cleanup(); save();
@@ -133,8 +160,8 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     return {
       mode: 'local', label: 'Preview: case files and links are kept in this browser only. Rows marked sample are fictional.',
       async saveIntake(x, meta = {}) { st = load() || st; const id = nid(), c = cleanIntake(x), team = meta.team && Object.values(st.cases).find(k => k.teamToken === meta.team && k.status === 'open');
-        const rec = { id, token: rid(), code: newCode(), ...c, keep: !!meta.keep, createdAt: now(), expiresAt: nowPlus(30), linkUntil: nowPlus(c.person.email ? 5 : 1), caseId: team ? team.id : null, team: !!team };
-        st.intakes[id] = rec; save(); return { token: rec.token, code: rec.code, linkUntil: rec.linkUntil, expiresAt: rec.expiresAt, keep: rec.keep, hasEmail: !!c.person.email, preview: true }; },
+        const rec = { id, token: null, code: '', ...c, person: { name: '', email: '' }, research: !!meta.research, keep: !!meta.research, createdAt: now(), expiresAt: team ? nowPlus(30) : nowPlus(730), caseId: team ? team.id : null, team: !!team };
+        st.intakes[id] = rec; save(); return { saved: true, team: !!team, research: rec.research, preview: true }; },
       async addEmail(t, email) { const i = Object.values(st.intakes).find(x => x.token === t); if (!i) throw new Error('This link was not found. It may have ended.');
         i.person = { ...(i.person || {}), email }; const five = new Date(Date.parse(i.createdAt) + 5 * DAY).toISOString(); if (!i.linkUntil || i.linkUntil < five) i.linkUntil = five; save(); return { linkUntil: i.linkUntil, preview: true }; },
       async stat(ev, ver, x) { st.stats = (st.stats || []).filter(e => e.d > new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10)); st.stats.push({ d: now().slice(0, 10), ev, ver, x: x || null }); save(); },
@@ -160,7 +187,21 @@ If there is little evidence for a layer, say so in "read" and set its confidence
       async getCase(id) { st = load() || st; const c = st.cases[id]; if (!c) throw new Error('Case file not found'); return { case: { ...c }, notes: Object.values(st.notes).filter(n => n.caseId === id).sort((a, b) => a.at.localeCompare(b.at)), intakes: Object.values(st.intakes).filter(i => i.caseId === id) }; },
       async createCase(o) { const id = nid(); st.cases[id] = { id, token: rid(), org: String(o.org || '').slice(0, 120), profile: o.profile || {}, status: 'open', createdAt: now(), accessUntil: null, keep: false, judgement: {}, walls: [], draft: null, readout: null, publishedAt: null, owner: me(), teamToken: null };
         if (o.intakeId && st.intakes[o.intakeId]) st.intakes[o.intakeId].caseId = id; save(); return id; },
-      async saveCase(id, p) { const c = st.cases[id]; ['org', 'profile', 'judgement', 'walls', 'draft', 'keep', 'owner'].forEach(k => { if (k in p) c[k] = p[k]; }); save(); },
+      async saveCase(id, p) { const c = st.cases[id]; ['org', 'profile', 'judgement', 'walls', 'draft', 'keep', 'owner', 'work'].forEach(k => { if (k in p) c[k] = k === 'work' ? cleanWork(p[k]) : p[k]; }); save(); },
+      // engagements: someone asked to talk (from their results, a canvas page or Let's talk)
+      async request(o) { st = load() || st; st.engagements = st.engagements || {}; const id = nid(), x = cleanRequest(o);
+        st.engagements[id] = { id, ...x, status: 'new', ai: null, prep: '', caseId: null, createdAt: now(), updatedAt: now() }; save(); return { ok: true, preview: true }; },
+      async listEngagements() { st = load() || st; cleanup(); return Object.values(st.engagements || {}).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); },
+      async getEngagement(id) { st = load() || st; const e = (st.engagements || {})[id]; if (!e) throw new Error('Not found'); return JSON.parse(JSON.stringify(e)); },
+      async saveEngagement(id, p) { const e = st.engagements[id]; if (!e) return; ['status', 'prep', 'ai'].forEach(k => { if (k in p) e[k] = p[k]; }); if (p.status === 'closed') e.closedAt = now(); e.updatedAt = now(); save(); },
+      async deleteEngagement(id) { delete st.engagements[id]; save(); },
+      async convertEngagement(id) { const e = st.engagements[id]; if (e.caseId && st.cases[e.caseId]) return e.caseId;
+        const P = (e.intake && e.intake.profile) || {}, cid = await this.createCase({ org: e.org || '', profile: { type: P.type, sector: P.sector, size: P.size, region: P.region } });
+        st.cases[cid].engagementId = id; st.cases[cid].work = cleanWork({ first: e.prep || '' });
+        if (e.intake) { const iid = nid(); st.intakes[iid] = { id: iid, token: null, code: '', ...cleanIntake(e.intake), research: false, createdAt: e.createdAt, expiresAt: nowPlus(30), caseId: cid }; }
+        e.caseId = cid; e.status = 'converted'; e.updatedAt = now(); save(); return cid; },
+      async engagementAI(id) { if (!this.aiReady()) throw new Error('AI is not connected in this preview.'); const e = st.engagements[id];
+        const raw = await PostIt.main.json(engInput(e)); e.ai = cleanEngAI(raw); e.updatedAt = now(); save(); return e.ai; },
       async action(id, a) { const c = st.cases[id];
         if (a === 'publish') { if (!c.draft) throw new Error('Write the readout first'); c.readout = JSON.parse(JSON.stringify(c.draft)); c.publishedAt = now(); if (!c.accessUntil || c.accessUntil < nowPlus(30)) c.accessUntil = nowPlus(30); }
         if (a === 'extend') c.accessUntil = new Date(Math.max(Date.now(), Date.parse(c.accessUntil || 0)) + 30 * DAY).toISOString();
@@ -188,7 +229,14 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     const J = (m, b) => ({ method: m, body: JSON.stringify(b || {}) });
     return {
       mode: 'api', label: '',
-      async saveIntake(x, meta = {}) { const c = cleanIntake(x); return req('intakes.php', J('POST', { ...c, keep: !!meta.keep, team: meta.team || '', website: meta.website || '', t: meta.t || 0, headline: meta.headline || '' })); },
+      async saveIntake(x, meta = {}) { const c = cleanIntake(x); delete c.person; return req('intakes.php', J('POST', { ...c, research: !!meta.research, team: meta.team || '', website: meta.website || '', t: meta.t || 0 })); },
+      async request(o) { return req('engagements.php', J('POST', cleanRequest(o))); },
+      async listEngagements() { return (await req('engagements.php')).engagements; },
+      async getEngagement(id) { return (await req('engagements.php?id=' + encodeURIComponent(id))).engagement; },
+      async saveEngagement(id, p) { return req('engagements.php?id=' + encodeURIComponent(id), J('PATCH', p)); },
+      async deleteEngagement(id) { return req('engagements.php?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
+      async convertEngagement(id) { return (await req('engagements.php?id=' + encodeURIComponent(id), J('PATCH', { action: 'convert' }))).caseId; },
+      async engagementAI(id) { const e = await this.getEngagement(id); return (await req('engagement_ai.php', J('POST', { id, intake: e.intake ? summ(resultOf({ ...e.intake })) : null }))).ai; },
       async addEmail(t, email) { return req('client.php?t=' + encodeURIComponent(t), J('PATCH', { email })); },
       async stat(ev, ver, x) { return req('intake_stats.php', J('POST', { ev, ver, x: x || null })).catch(() => { }); },
       async stats() { return req('intake_stats.php'); },
@@ -219,30 +267,50 @@ If there is little evidence for a layer, say so in "read" and set its confidence
   function aggStats(list) { const o = { start: { quick: 0, full: 0 }, reach: {}, done: { quick: 0, full: 0 } };
     list.forEach(e => { const v = e.ver === 'full' ? 'full' : 'quick'; if (e.ev === 'start') o.start[v]++; else if (e.ev === 'done') o.done[v]++; else if (e.ev === 'reach' && e.x) o.reach[e.x] = (o.reach[e.x] || 0) + 1; }); return o; }
   const stat = (ev, ver, x) => { try { db().stat(ev, ver, x); } catch (e) { } };
+  // a finished intake stays in the person's browser. It is sent to us only when they chose to contribute it to research,
+  // or when they came through a case file's team intake link. Never with a name or an email.
   async function submit(r, state, hp) {
-    const S = A(), headline = [r.zone ? S.ZONES[r.zone].n : '', 'breathing room about ' + Math.round(r.room), r.value != null ? 'value about ' + S.P100(r.value) : ''].filter(Boolean).join(', ');
-    const x = await db().saveIntake({ ver: r.ver, profile: r.profile, ans: r.ans, block: r.block, person: state.person }, { keep: !!state.keep, team: state.team || '', website: hp && hp.website, t: hp && hp.t, headline });
-    if (state.team) { state.team = null; }
-    return { token: x.token, code: x.code, linkUntil: x.linkUntil, expiresAt: x.expiresAt, keep: !!x.keep, hasEmail: !!x.hasEmail, emailed: !!x.emailed, preview: !!x.preview };
+    if (!state.research && !state.team) return { saved: false };
+    const x = await db().saveIntake({ ver: r.ver, profile: r.profile, ans: r.ans, block: r.block }, { research: !!state.research, team: state.team || '', website: hp && hp.website, t: hp && hp.t });
+    if (state.team) state.team = null;
+    return { saved: true, team: !!x.team, research: !!x.research, preview: !!x.preview };
   }
-  const daysLeft = d => Math.max(0, Math.ceil((Date.parse(d) - Date.now()) / DAY));
-  function keepBox(el, r, keepResult) {
+
+  /* ---------------- "Would you like to explore this further?": a request to talk ----------------
+     requestBox(el, { source: 'intake'|'canvas', intake: result, canvas: { name, template, notes:[{t,z}] } })
+     Only here do we ask for a name and an email. On sending, the hosts are told, and it appears in Engagements. */
+  function requestBox(el, o = {}) {
     if (!el) return;
-    if (!r.saved) { el.innerHTML = `<h3>Keep this</h3><p class="small" style="margin:0">${esc(r.saveError || 'These results were not saved, so there is no private link this time.')} You can still read them here, in this browser.</p>`; return; }
-    const S = r.saved, link = linkFor(S.token), ended = Date.parse(S.linkUntil) < Date.now();
-    el.innerHTML = `<h3>Keep this</h3><p class="small" style="margin:-4px 0 6px">Your intake code. Quote it if you get in touch.</p><span class="kcode">${esc(S.code || '')}</span>
-      ${ended ? '<p class="anote">This link has ended. Your answers are kept for 30 days in case you get in touch.</p>' : `<p class="small" style="margin:6px 0 0">Your private link works until <b>${fmt(S.linkUntil)}</b> (${daysLeft(S.linkUntil) <= 1 ? '1 day' : daysLeft(S.linkUntil) + ' days'}).${S.hasEmail ? (S.preview ? ' In the live site, a copy is emailed to you.' : ' We’ve emailed you a copy.') : ''}${S.preview ? ' In this preview, the link works in this browser only.' : ''}</p>
-      <div class="alink"><input readonly value="${esc(link)}" aria-label="Your private link"><button class="btn" type="button" data-copy>Copy link</button></div>`}
-      ${!S.hasEmail && !ended ? `<p style="margin:14px 0 0"><b>This link is active for 1 day.</b> Add your email to keep it for 5 days, and we’ll send you a copy.</p>
-        <form class="kmail"><input type="email" required placeholder="you@organisation.com" aria-label="Your email" autocomplete="email" maxlength="160"><button class="btn solid">Keep for 5 days</button></form>` : ''}
-      <label class="acheck" style="margin-top:14px"><input type="checkbox" data-keep ${S.keep ? 'checked' : ''}> <span>After 30 days, Next Pattern Intel may keep an anonymised copy (no names, no email, no city).</span></label>`;
-    const cp = el.querySelector('[data-copy]');
-    if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch (e) { el.querySelector('.alink input').select(); toast('Select the link and copy it'); } };
-    const f = el.querySelector('.kmail');
-    if (f) f.onsubmit = async e => { e.preventDefault(); const v = f.querySelector('input').value.trim(), b = f.querySelector('button'); b.disabled = true;
-      try { const x = await db().addEmail(S.token, v); S.linkUntil = x.linkUntil; S.hasEmail = true; keepResult(r); toast(x.preview ? 'Saved. In the live site, a copy is emailed to you.' : 'Saved. We’ve emailed you a copy.'); keepBox(el, r, keepResult); }
-      catch (err) { toast(err.message || 'Could not save your email.'); b.disabled = false; } };
-    el.querySelector('[data-keep]').onchange = async e => { try { await db().clientKeep(S.token, e.target.checked); S.keep = e.target.checked; keepResult(r); toast(S.keep ? 'Thank you. An anonymised copy may be kept.' : 'Everything will be deleted after 30 days.'); } catch (err) { toast(err.message); } };
+    const kinds = o.source === 'canvas' ? ['results', 'session', 'work', 'other'] : ['results', 'work', 'other'], shownAt = Date.now();
+    const label = { results: o.source === 'canvas' ? 'Talk through what we found' : 'Talk through my results', work: 'Explore working with Next Pattern Intel', session: 'Run a session with our team', other: 'Something else' };
+    const hasNotes = !!o.canvas;   // read at sending time: the canvas may change while the form is open
+    el.innerHTML = `<div class="rq"><h3>Would you like to explore this further?</h3>
+      <p>You’re welcome to continue on your own. If you’d like another perspective, ask for a conversation with our team. We’ll only contact you because you asked.</p>
+      <button class="btn solid" type="button" data-rq-open>Request a conversation</button>
+      <form class="rqf" hidden novalidate>
+        <fieldset class="rqk"><legend>What would you like?</legend>${kinds.map((k, i) => `<label><input type="radio" name="rqk" value="${k}" ${i === 0 ? 'checked' : ''}> ${label[k]}</label>`).join('')}</fieldset>
+        <div class="agrid"><div class="fld"><label>Your name<input name="name" autocomplete="name" maxlength="80" required></label></div>
+          <div class="fld"><label>Email<input name="email" type="email" autocomplete="email" maxlength="160" required></label></div>
+          <div class="fld"><label>Organisation <span class="small">(optional)</span><input name="org" maxlength="120" autocomplete="organization"></label></div></div>
+        <div class="fld"><label>Anything you’d like us to know? <span class="small">(optional)</span><textarea name="message" rows="3" maxlength="2000"></textarea></label></div>
+        ${o.intake ? '<label class="acheck"><input type="checkbox" name="attach" checked> <span>Include my intake answers, so you can prepare.</span></label>' : ''}
+        ${hasNotes ? '<label class="acheck"><input type="checkbox" name="attach" checked> <span>Include my notes from this canvas, so you can prepare.</span></label>' : ''}
+        <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="small" style="margin:4px 0 0">We use your name and email only to reply. <a href="#privacy">How we handle your information</a></p>
+        <div class="aact" style="justify-content:flex-start"><button class="btn solid">Send request</button><button class="btn quiet" type="button" data-rq-close>Cancel</button><span class="aerr" role="alert"></span></div>
+      </form></div>`;
+    const f = el.querySelector('.rqf'), open = el.querySelector('[data-rq-open]');
+    open.onclick = () => { f.hidden = false; open.hidden = true; f.querySelector('[name=name]').focus(); };
+    el.querySelector('[data-rq-close]').onclick = () => { f.hidden = true; open.hidden = false; };
+    f.onsubmit = async e => { e.preventDefault(); const v = n => (f.querySelector(`[name=${n}]`) || {}).value || '', err = f.querySelector('.aerr'), at = f.querySelector('[name=attach]');
+      if (!v('name').trim()) { err.textContent = 'Add your name.'; return; }
+      if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(v('email').trim())) { err.textContent = 'Check your email address.'; return; }
+      const b = f.querySelector('button.solid'); b.disabled = true; err.textContent = '';
+      try { const x = await db().request({ kind: (f.querySelector('[name=rqk]:checked') || {}).value, source: o.source || 'talk', name: v('name'), email: v('email'), org: v('org'), message: v('message'),
+          intake: o.intake && at && at.checked ? { ver: o.intake.ver, profile: o.intake.profile, ans: o.intake.ans, block: o.intake.block } : null,
+          canvas: hasNotes && at && at.checked ? { name: o.canvas.name, template: o.canvas.template, notes: o.canvas.notes.slice(0, 120) } : (o.canvas ? { name: o.canvas.name, template: o.canvas.template, notes: [] } : null), website: v('website'), t: Date.now() - shownAt });
+        el.innerHTML = `<div class="rq rqdone"><h3>Thank you</h3><p>Someone from Next Pattern Intel will contact you shortly.${x && x.preview ? ' (In this preview, your request appears in Next Pattern Studio → Engagements.)' : ''}</p></div>`; }
+      catch (ex) { err.textContent = ex.message || 'Your request couldn’t be sent. Try again, or write to hello@nextpatternintelligence.com.'; b.disabled = false; } };
   }
 
   /* ---------------- the client's private link ---------------- */
@@ -288,7 +356,7 @@ If there is little evidence for a layer, say so in "read" and set its confidence
   }
 
   /* ---------------- Studio ---------------- */
-  let view = { tab: 'cases', caseId: null, intakeId: null };
+  let view = { tab: 'cases', caseId: null, intakeId: null, engId: null, engPage: 'request', step: 'disc' };
   const pill = c => c.status === 'closed' ? '<span class="cpill closed">Closed, anonymised</span>' : c.readout ? '<span class="cpill pub">Readout published</span>' : c.draft ? '<span class="cpill draft">Draft</span>' : '<span class="cpill">Open</span>';
   const twoTap = (btn, label, fn) => { let armed = false, t; btn.onclick = async () => { if (!armed) { armed = true; const was = btn.textContent; btn.textContent = label; btn.classList.add('arm'); t = setTimeout(() => { armed = false; btn.textContent = was; btn.classList.remove('arm'); }, 3000); return; } clearTimeout(t); await fn(); }; };
   const access = c => c.accessUntil && c.accessUntil > now();
@@ -296,6 +364,7 @@ If there is little evidence for a layer, say so in "read" and set its confidence
   function studio(el, tab) {
     view.tab = tab || view.tab;
     if (view.tab === 'intakes') return intakes(el);
+    if (view.tab === 'engagements') return view.engId ? engagementOne(el, view.engId) : engagements(el);
     if (view.caseId) return caseFile(el, view.caseId);
     return cases(el);
   }
@@ -372,25 +441,90 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     twoTap($('iDel'), 'Tap again to delete', async () => { await db().deleteIntake(i.id); view.intakeId = null; intakes(el); });
   }
 
+  /* ---------------- Engagements: someone asked to talk ---------------- */
+  const ESTAT = [['new', 'New'], ['conversation', 'In conversation'], ['converted', 'Converted to case'], ['closed', 'Closed']];
+  const ESRC = { intake: 'From their results', canvas: 'From a canvas page', talk: 'From Let’s talk' };
+  const epill = e => `<span class="epill e-${esc(e.status)}">${(ESTAT.find(x => x[0] === e.status) || ESTAT[0])[1]}</span>`;
+  let efilter = 'open';
+  async function engagements(el) {
+    el.innerHTML = '<p class="small">Loading engagements…</p>';
+    let list; try { list = await db().listEngagements(); } catch (e) { el.innerHTML = `<p class="anote">${esc(e.message)}</p>`; return; }
+    const F = [['open', 'Open', e => e.status === 'new' || e.status === 'conversation'], ['converted', 'Converted', e => e.status === 'converted'], ['closed', 'Closed', e => e.status === 'closed'], ['all', 'All', () => true]];
+    const rows = list.filter(F.find(f => f[0] === efilter)[2]);
+    el.innerHTML = `<div class="panel"><div class="rhead" style="margin:0 0 6px"><div><h3 style="margin:0">Engagements</h3><p class="small" style="margin:4px 0 0">People who asked to talk, from their results, a canvas page or Let’s talk. You’re emailed only when a request arrives. Closed requests are deleted after six months.${db().label ? ' ' + esc(db().label) : ''}</p></div></div>
+      <div class="cfilt">${F.map(([k, n, fn]) => `<button type="button" data-ef="${k}" aria-selected="${efilter === k}">${n} <small>${list.filter(fn).length}</small></button>`).join('')}</div>
+      ${rows.length ? `<div style="overflow-x:auto;margin-top:10px"><table class="stack itable"><thead><tr><th>Received</th><th>Who</th><th>Organisation</th><th>They asked for</th><th>From</th><th>Status</th></tr></thead><tbody>
+        ${rows.map(e => `<tr data-e="${esc(e.id)}" tabindex="0"><td style="white-space:nowrap">${fmtS(e.createdAt)}</td><td><b class="iname">${esc(e.name || '–')}</b><br><span class="small">${esc(e.email || '')}</span></td><td>${esc(e.org || 'Not given')}</td><td>${esc(REQ_KINDS[e.kind] || e.kind)}</td><td class="small">${esc(ESRC[e.source] || '')}</td><td>${epill(e)}</td></tr>`).join('')}</tbody></table></div>`
+        : `<p class="small" style="margin:14px 0 0">${efilter === 'open' ? 'No open requests. They arrive here when someone asks to talk.' : 'None here.'}</p>`}</div>`;
+    el.querySelectorAll('[data-ef]').forEach(b => b.onclick = () => { efilter = b.dataset.ef; engagements(el); });
+    el.querySelectorAll('tr[data-e]').forEach(tr => { const go = () => { view.engId = tr.dataset.e; view.engPage = 'request'; engagementOne(el, tr.dataset.e); window.scrollTo({ top: 0 }); }; tr.onclick = go; tr.onkeydown = ev => { if (ev.key === 'Enter') go(); }; });
+  }
+  // one engagement, in pages: the request · their intake or canvas · prepare (AI summary, questions, your notes)
+  async function engagementOne(el, id) {
+    let e; try { e = await db().getEngagement(id); } catch (err) { view.engId = null; return engagements(el); }
+    const r = e.intake ? resultOf({ ...e.intake, createdAt: e.createdAt }) : null, ai = db().aiReady();
+    const pages = [['request', 'The request'], ...(r ? [['intake', 'Their intake']] : []), ...(e.canvas && e.canvas.notes && e.canvas.notes.length ? [['canvas', 'Their canvas']] : []), ['prepare', 'Prepare']];
+    if (!pages.some(p => p[0] === view.engPage)) view.engPage = 'request';
+    const pg = view.engPage, i = pages.findIndex(p => p[0] === pg);
+    let body = '';
+    if (pg === 'request') body = `<div class="rgrid"><div><h3>What they asked for</h3><p class="rfirst" style="margin:0 0 10px">${esc(REQ_KINDS[e.kind] || e.kind)}</p>
+        ${e.message ? `<p class="dtext" style="white-space:pre-wrap">${esc(e.message)}</p>` : '<p class="small">No message.</p>'}</div>
+      <div><h3>Who</h3><p style="margin:0">${esc(e.name)}<br><a href="mailto:${esc(e.email)}?subject=${encodeURIComponent('Your request to Next Pattern Intel')}">${esc(e.email)}</a><br>${esc(e.org || 'Organisation not given')}</p>
+        <p class="small" style="margin:10px 0 0">${esc(ESRC[e.source] || '')} · ${fmt(e.createdAt)}${r ? ' · intake attached' : ''}${e.canvas && e.canvas.name ? ' · canvas: ' + esc(e.canvas.name) : ''}</p></div></div>`;
+    else if (pg === 'canvas') body = `<h3>Their notes on ${esc(e.canvas.name || 'the canvas')}</h3><p class="small" style="margin-top:-4px">Written in their own browser and sent with their request. Their perception, not facts.</p><ul class="dlist">${e.canvas.notes.map(n => `<li>${n.z ? `<b>${esc(n.z)}:</b> ` : ''}${esc(n.t)}</li>`).join('')}</ul>`;
+    else if (pg === 'prepare') body = `<div class="rgrid"><div><h3>Summary</h3>${e.ai && e.ai.summary ? `<p class="dtext">${esc(e.ai.summary)}</p><p class="small">AI-drafted ${fmt(e.ai.at)}. Indicative: check it in the conversation.</p>` : '<p class="small">No summary yet.</p>'}
+        <h3 style="margin-top:18px">Questions for the first conversation</h3>${e.ai && e.ai.questions && e.ai.questions.length ? `<ol class="rqs">${e.ai.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : '<p class="small">None yet.</p>'}
+        <div class="aact" style="justify-content:flex-start;margin-top:12px"><button class="btn" type="button" id="eAI" ${ai ? '' : 'disabled'}>${e.ai ? 'Redraft with AI' : 'Draft with AI'}</button><span class="small">${ai ? 'The AI sees what they asked and their answers, never their name, email or organisation.' : 'AI is not connected in this preview.'}</span></div></div>
+      <div><h3>Your notes</h3><p class="small" style="margin-top:-4px">Before and after the first conversation. They move into the case file if this becomes one.</p><textarea id="ePrep" class="eprep" rows="10" maxlength="3000">${esc(e.prep || '')}</textarea><div class="aact" style="justify-content:flex-start"><button class="btn solid" type="button" id="ePrepSave">Save notes</button></div></div></div>`;
+    el.innerHTML = `<button class="btn quiet" type="button" id="eBack">← All engagements</button>
+      <div class="rhead" style="margin:14px 0 10px"><div><p class="small" style="margin:0 0 4px">${esc(ESRC[e.source] || '')} · ${fmt(e.createdAt)}</p><h2 style="margin:0;font-size:clamp(26px,3vw,36px)">${esc(e.name)}${e.org ? ' · ' + esc(e.org) : ''}</h2></div>
+        <div class="cmeta">${e.status === 'converted' ? epill(e) : `<label class="cown">Status <select id="eStatus">${ESTAT.filter(x => x[0] !== 'converted').map(([k, n]) => `<option value="${k}" ${e.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
+          ${e.caseId ? '<button class="btn solid" type="button" id="eCase">Open the case file</button>' : '<button class="btn solid" type="button" id="eConv">Convert to a case file</button>'}<button class="btn quiet" type="button" id="eDel">Delete</button></div></div>
+      <nav class="psteps" aria-label="Pages">${pages.map(([k, n], j) => `<button type="button" data-ep="${k}" ${k === pg ? 'aria-current="page"' : ''}><i>${j + 1}</i>${n}</button>`).join('')}</nav>
+      <div class="panel ppage">${body}</div>
+      <div class="pnav">${i > 0 ? `<button class="btn" type="button" data-ep="${pages[i - 1][0]}">‹ ${pages[i - 1][1]}</button>` : '<span></span>'}${i < pages.length - 1 ? `<button class="btn solid" type="button" data-ep="${pages[i + 1][0]}">${pages[i + 1][1]} ›</button>` : ''}</div>`;
+    const re = () => engagementOne(el, id);
+    $('eBack').onclick = () => { view.engId = null; engagements(el); };
+    el.querySelectorAll('[data-ep]').forEach(b => b.onclick = () => { view.engPage = b.dataset.ep; re(); window.scrollTo({ top: 0 }); });
+    if (pg === 'intake' && r) { el.querySelector('.ppage').innerHTML = '<div id="eRes"></div>'; A().results($('eRes'), r, { host: true }); }
+    if ($('eStatus')) $('eStatus').onchange = async ev => { await db().saveEngagement(id, { status: ev.target.value }); toast('Status changed'); re(); };
+    if ($('eConv')) twoTap($('eConv'), 'Tap again to create the case file', async () => { const cid = await db().convertEngagement(id); toast('Case file created'); view.engId = null; view.caseId = cid; view.step = 'eng'; view.tab = 'cases'; window.NPIStudioTab && NPIStudioTab('cases'); });
+    if ($('eCase')) $('eCase').onclick = () => { view.caseId = e.caseId; view.step = 'eng'; view.tab = 'cases'; window.NPIStudioTab && NPIStudioTab('cases'); };
+    twoTap($('eDel'), 'Tap again to delete', async () => { await db().deleteEngagement(id); view.engId = null; engagements(el); });
+    if ($('ePrepSave')) $('ePrepSave').onclick = async () => { await db().saveEngagement(id, { prep: $('ePrep').value }); toast('Saved'); };
+    if ($('eAI')) $('eAI').onclick = async () => { const b = $('eAI'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Drafting';
+      try { if ($('ePrep')) await db().saveEngagement(id, { prep: $('ePrep').value }); await db().engagementAI(id); toast('Ready. Check it before you rely on it.'); } catch (err) { toast(err.message || 'The AI could not run.'); } re(); };
+  }
+
   /* ---------------- one case file ---------------- */
   let noteFilter = 'all', allNotes = false, sec = 'notes';
   // on a phone the case file shows one section at a time
-  const SECS = [['notes', 'Notes'], ['read', 'Read'], ['readout', 'Readout'], ['access', 'Access']];
+  // the case file follows the work, one step per page
+  const STEPS = [['eng', 'Engagement'], ['disc', 'Discovery'], ['diag', 'Diagnosis'], ['rec', 'Recommendations'], ['read', 'Readout'], ['close', 'Follow-up and close']];
+  const LAY = [['S', 'Strategic'], ['T', 'Tactical'], ['O', 'Operational'], ['V', 'Value'], ['W', 'Whole organisation']];
+  const HML = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], WHEN = [['now', 'Now'], ['next', 'Next 3 months'], ['later', 'Later']];
+  const opts = (list, v) => list.map(([k, n]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${n}</option>`).join('');
   async function caseFile(el, id, quiet) {
     if (!quiet) el.innerHTML = '<p class="small">Opening the case file…</p>';
-    let d, hosts = []; try { [d, hosts] = await Promise.all([db().getCase(id), db().hosts()]); } catch (e) { view.caseId = null; el.innerHTML = `<p class="anote">${esc(e.message)}</p>`; return; }
-    const c = d.case, S = A(), rs = d.intakes.map(resultOf), tv = theirView(rs), P = c.profile || {}, cs = CAUSE(), closed = c.status === 'closed';
+    let d, hosts = [], eng = null; try { [d, hosts] = await Promise.all([db().getCase(id), db().hosts()]); } catch (e) { view.caseId = null; el.innerHTML = `<p class="anote">${esc(e.message)}</p>`; return; }
+    const c = d.case, S = A(), rs = d.intakes.map(resultOf), tv = theirView(rs), P = c.profile || {}, cs = CAUSE(), closed = c.status === 'closed', W = cleanWork(c.work);
+    if (c.engagementId) { try { eng = await db().getEngagement(c.engagementId); } catch (e) { } }
     const draft = c.draft, unpub = draft && c.readout && JSON.stringify(draft) !== JSON.stringify(c.readout);
     const notes = d.notes.filter(n => noteFilter === 'all' || n.layer === noteFilter);
-    el.innerHTML = `<div class="case">
-      <button class="btn quiet" type="button" id="cBack">← All case files</button>
-      <div class="rhead" style="margin:14px 0 6px"><div><h2 style="margin:0;font-size:clamp(26px,3vw,36px)">${esc(c.org || 'Anonymised case')}</h2>
-        <p class="small" style="margin:6px 0 0">${esc([{ business: 'Business', public: 'Public sector', nonprofit: 'Non-profit' }[P.type], P.sector, P.size && P.size + ' people', [P.city, P.region].filter(Boolean).join(', '), 'started ' + fmt(c.createdAt)].filter(Boolean).join(' · '))}</p></div>
-        <div class="cmeta">${pill(c)}<label class="cown">Owner <select id="cOwner" ${closed ? 'disabled' : ''}>${hosts.map(h => `<option value="${esc(h.id)}" ${String(h.id) === String(c.owner) ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}${c.owner == null ? '<option value="" selected>No owner</option>' : ''}</select></label></div></div>
-      ${closed ? '<p class="anote">This case is closed and anonymised. It stays in the library for patterns across organisations.</p>' : ''}
-      <div class="csecs" role="tablist" aria-label="Case file sections">${SECS.map(([k, n]) => `<button type="button" role="tab" data-sec="${k}" aria-selected="${sec === k}">${n}${k === 'notes' ? ` <small>${d.notes.length}</small>` : ''}</button>`).join('')}</div>
-      <div class="cgrid2">
-        <div class="panel${sec === 'notes' ? ' on' : ''}" data-s="notes"><h3>Notes</h3><p class="small" style="margin-top:-4px">Everything you hear and see. Use roles, not names: notes go to the AI. Only hosts see them.</p>
+    if (!STEPS.some(x => x[0] === view.step)) view.step = 'disc';
+    const st = view.step, si = STEPS.findIndex(x => x[0] === st), ro = closed ? 'disabled' : '';
+    const done = { eng: !!(eng || W.first), disc: d.notes.length > 0 || rs.length > 0, diag: !!(W.problem || W.causes.length), rec: W.recs.length > 0, read: !!c.readout, close: closed };
+    let page = '';
+    if (st === 'eng') page = `<div class="cgrid2">
+        <div class="panel"><h3>How it started</h3>${eng ? `<p style="margin:0 0 6px"><b>${esc(REQ_KINDS[eng.kind] || eng.kind)}</b> · ${esc(ESRC[eng.source] || '')} · ${fmt(eng.createdAt)}</p>
+            <p class="small" style="margin:0 0 8px">${esc(eng.name)} · <a href="mailto:${esc(eng.email)}">${esc(eng.email)}</a></p>${eng.message ? `<p class="dtext" style="white-space:pre-wrap">${esc(eng.message)}</p>` : ''}
+            ${eng.ai && eng.ai.questions && eng.ai.questions.length ? `<details class="kmore"><summary>Prepared questions</summary><ol class="rqs">${eng.ai.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol></details>` : ''}`
+          : '<p class="small" style="margin:0">Started directly in the Studio, not from a request.</p>'}
+          <p class="small" style="margin:14px 0 0">${esc([{ business: 'Business', public: 'Public sector', nonprofit: 'Non-profit', other: 'Other' }[P.type], P.sector, P.size && P.size + ' people', [P.city, P.region].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'No organisation details yet.')}</p></div>
+        <div class="panel"><h3>The first conversation</h3><p class="small" style="margin-top:-4px">What they told you, what they hope for, what was agreed as the next step. Roles, not names.</p>
+          <textarea id="wFirst" class="eprep" rows="10" maxlength="3000" ${ro}>${esc(W.first)}</textarea>${closed ? '' : '<div class="aact" style="justify-content:flex-start"><button class="btn solid" type="button" data-wsave>Save</button></div>'}</div></div>`;
+    else if (st === 'disc') page = `<div class="cgrid2">
+        <div class="panel"><h3>Notes</h3><p class="small" style="margin-top:-4px">Everything you hear and see. Use roles, not names: notes go to the AI. Only hosts see them.</p>
           ${closed ? '' : `<form id="nForm" class="nform">
             <div class="nkinds" role="radiogroup" aria-label="Kind of note">${KINDS.map(([k, n], i) => `<button type="button" role="radio" data-k="${k}" aria-checked="${i === 0}">${n}</button>`).join('')}</div>
             <div class="nrow"><select id="nLayer" aria-label="Where">${AT.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><select id="nCause" aria-label="Cause"><option value="">Cause (optional)</option>${S.CAUSES.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input id="nSource" maxlength="60" placeholder="Source: a role, e.g. Manager, intake" aria-label="Source"></div>
@@ -399,30 +533,70 @@ If there is little evidence for a layer, say so in "read" and set its confidence
           <div class="nfilter" role="tablist">${[['all', 'All'], ...AT].map(([k, n]) => `<button type="button" data-f="${k}" aria-selected="${noteFilter === k}">${n === 'Whole organisation' ? 'Whole org' : n} <small>${k === 'all' ? d.notes.length : d.notes.filter(x => x.layer === k).length}</small></button>`).join('')}</div>
           <div class="nlist">${notes.length ? notes.slice().reverse().slice(0, allNotes ? 9999 : 5).map(n => `<article class="nnote k-${esc(n.kind)}" data-n="${esc(n.id)}"><div class="nmeta"><b>${KIND[n.kind] || esc(n.kind)}</b> · ${ATN[n.layer] || ''}${n.cause ? ' · ' + esc(cs[n.cause] || n.cause) : ''}${n.source ? ' · ' + esc(n.source) : ''}<span>#${esc(n.id)} · ${fmt(n.at)}</span></div><p>${esc(n.text)}</p>${closed ? '' : `<div class="nact"><button type="button" class="linkb" data-ne="${esc(n.id)}">Edit</button><button type="button" class="linkb" data-nd="${esc(n.id)}">Delete</button></div>`}</article>`).join('') : '<p class="small">No notes here yet.</p>'}</div>${notes.length > 5 ? `<button type="button" class="btn quiet nmore" id="nMore">${allNotes ? 'Show the latest 5' : 'Show all ' + notes.length + ' notes'}</button>` : ''}</div>
         <div class="cside">
-          <div class="panel${sec === 'read' ? ' on' : ''}" data-s="read"><h3>Their view and yours</h3><p class="small" style="margin-top:-4px">Their intake${rs.length > 1 ? 's, averaged (' + rs.length + ')' : ''} against your own read. Where they differ is often the finding.</p>
+          <div class="panel"><h3>Their view and yours</h3><p class="small" style="margin-top:-4px">Their intake${rs.length > 1 ? 's, averaged (' + rs.length + ')' : ''} against your own read. Where they differ is often the finding.</p>
             <table class="vtab"><thead><tr><th></th><th>Intake</th>${rs.length > 1 ? '<th>Do they agree?</th>' : ''}<th>Your read</th></tr></thead><tbody>
-            ${READS.map(([k, n]) => { const t = tv && tv[k], j = (c.judgement || {})[k], diff = t && j && t.l !== j, sp = spread(rs, k); return `<tr><th>${n}${diff ? ' <span class="cdiff">Differs</span>' : ''}</th><td data-h="Intake">${t ? levelChip(t.l) + `<small>~${t.n}</small>` : '<span class="small">–</span>'}</td>${rs.length > 1 ? `<td data-h="Do they agree?">${sp ? (sp.hi - sp.lo >= 20 ? `<span class="cdiff">Differ</span><small>${sp.lo} to ${sp.hi}</small>` : `<span class="cagree">Agree</span><small>${sp.lo} to ${sp.hi}</small>`) : '–'}</td>` : ''}<td data-h="Your read"><select class="jsel l${j || 0}" data-j="${k}" aria-label="Your read of ${n}" ${closed ? 'disabled' : ''}><option value="">Not set</option>${[1, 2, 3, 4].map(v => `<option value="${v}" ${j === v ? 'selected' : ''}>${LEVELS[v]}</option>`).join('')}</select></td></tr>`; }).join('')}
+            ${READS.map(([k, n]) => { const t = tv && tv[k], j = (c.judgement || {})[k], diff = t && j && t.l !== j, sp = spread(rs, k); return `<tr><th>${n}${diff ? ' <span class="cdiff">Differs</span>' : ''}</th><td data-h="Intake">${t ? levelChip(t.l) + `<small>~${t.n}</small>` : '<span class="small">–</span>'}</td>${rs.length > 1 ? `<td data-h="Do they agree?">${sp ? (sp.hi - sp.lo >= 20 ? `<span class="cdiff">Differ</span><small>${sp.lo} to ${sp.hi}</small>` : `<span class="cagree">Agree</span><small>${sp.lo} to ${sp.hi}</small>`) : '–'}</td>` : ''}<td data-h="Your read"><select class="jsel l${j || 0}" data-j="${k}" aria-label="Your read of ${n}" ${ro}><option value="">Not set</option>${[1, 2, 3, 4].map(v => `<option value="${v}" ${j === v ? 'selected' : ''}>${LEVELS[v]}</option>`).join('')}</select></td></tr>`; }).join('')}
             </tbody></table></div>
-          <div class="panel${sec === 'read' ? ' on' : ''}" data-s="read"><h3>Intakes</h3>${d.intakes.length ? d.intakes.map((i, x) => `<p class="crow"><span><b>${esc(i.profile.role || 'Intake')}</b> · ${i.ver} · ${fmt(i.createdAt)}<br><span class="small">${S.ROOM} ~${Math.round(rs[x].room)} · Value ${rs[x].value != null ? '~' + S.P100(rs[x].value) : '–'}${rs[x].zone ? ' · ' + S.ZONES[rs[x].zone].n : ''}</span></span>${closed ? '' : `<button type="button" class="btn quiet sm" data-iu="${esc(i.id)}">Take out</button>`}</p>`).join('') : '<p class="small">None yet. Add one from the Intakes tab, or send them to the intake and add theirs when it’s saved.</p>'}</div>
-          <div class="panel${sec === 'read' ? ' on' : ''}" data-s="read"><h3>Sessions</h3><p class="small" style="margin-top:-4px">Sticky walls and canvas sessions run with this team. Their notes (never names) go into the AI draft, and they show on the client’s private link.</p><div id="cWalls"><p class="small">Loading…</p></div></div>
-          <div class="panel${sec === 'access' ? ' on' : ''}" data-s="access"><h3>Client access</h3>${closed ? '<p class="small">Closed.</p>' : access(c)
-            ? `<p class="small" style="margin-top:-4px">Their private link works until <b>${fmt(c.accessUntil)}</b>. It shows ${c.readout ? 'the readout, ' : ''}their intakes${(c.walls || []).length ? ' and walls' : ''}.</p>
+          <div class="panel"><h3>Intakes</h3>${d.intakes.length ? d.intakes.map((i, x) => `<p class="crow"><span><b>${esc(i.profile.role || 'Intake')}</b> · ${i.ver} · ${fmt(i.createdAt)}<br><span class="small">${S.ROOM} ~${Math.round(rs[x].room)} · Value ${rs[x].value != null ? '~' + S.P100(rs[x].value) : '–'}${rs[x].zone ? ' · ' + S.ZONES[rs[x].zone].n : ''}</span></span>${closed ? '' : `<button type="button" class="btn quiet sm" data-iu="${esc(i.id)}">Take out</button>`}</p>`).join('') : '<p class="small">None yet. Send them the team intake link below.</p>'}
+            ${closed ? '' : `<h3 style="margin-top:16px">Team intake</h3><p class="small" style="margin-top:-4px">One link for several people in this organisation. Each intake lands here, anonymously, so you can see where they agree and differ.</p>
+            ${c.teamToken ? `<div class="alink"><input readonly id="cTeam" value="${esc(teamLink(c.teamToken))}" aria-label="Team intake link"><button class="btn" type="button" id="cTeamCopy">Copy</button></div><div class="aact" style="justify-content:flex-start"><button class="btn quiet" type="button" id="cTeamOff">Turn the link off</button></div>`
+              : '<button class="btn" type="button" id="cTeamOn">Create a team intake link</button>'}`}</div>
+          <div class="panel"><h3>Sessions</h3><p class="small" style="margin-top:-4px">Sticky walls and canvas sessions with this team. Their notes (never names) go into the AI draft and show on the client’s private link.</p><div id="cWalls"><p class="small">Loading…</p></div></div>
+        </div></div>`;
+    else if (st === 'diag') page = `<div class="panel"><h3>The problem</h3><p class="small" style="margin-top:-4px">In a sentence or two: what is really going on.</p><textarea id="wProblem" class="eprep" rows="3" maxlength="800" ${ro}>${esc(W.problem)}</textarea></div>
+      <div class="panel"><h3>Where it hurts</h3><p class="small" style="margin-top:-4px">What each layer is feeling. Leave a layer empty if it isn’t part of the story.</p>
+        <div class="whurts">${LAY.slice(0, 4).map(([k, n]) => `<div class="fld"><label for="wH${k}">${n}</label><textarea id="wH${k}" rows="3" maxlength="600" ${ro}>${esc(W.hurts[k])}</textarea></div>`).join('')}</div></div>
+      <div class="panel"><h3>Root causes</h3><p class="small" style="margin-top:-4px">What sits underneath. Mark each one suspected until the evidence confirms it, and note the notes that support it (e.g. #12, #15).</p>
+        <div class="wlist2" id="wCauses">${(W.causes.length ? W.causes : [{ t: '', l: 'W', st: 'suspected', ev: '' }]).map(causeRow).join('')}</div>
+        ${closed ? '' : '<button class="btn quiet" type="button" id="wAddCause">+ Add a root cause</button>'}</div>
+      ${closed ? '' : '<div class="aact" style="justify-content:flex-start"><button class="btn solid" type="button" data-wsave>Save the diagnosis</button></div>'}`;
+    else if (st === 'rec') page = `<div class="panel"><h3>Recommendations</h3><p class="small" style="margin-top:-4px">What we recommend, why, who should own it, and when. These shape the readout.</p>
+        <div class="wlist2" id="wRecs">${(W.recs.length ? W.recs : [{ what: '', why: '', owner: '', effort: 'medium', impact: 'medium', timing: 'next' }]).map(recRow).join('')}</div>
+        ${closed ? '' : '<button class="btn quiet" type="button" id="wAddRec">+ Add a recommendation</button>'}</div>
+      ${closed ? '' : '<div class="aact" style="justify-content:flex-start"><button class="btn solid" type="button" data-wsave>Save the recommendations</button></div>'}`;
+    else if (st === 'read') page = `<div class="panel cdraft" id="cDraft"></div>`;
+    else if (st === 'close') page = `<div class="cgrid2"><div class="cside">
+        <div class="panel"><h3>Client access</h3>${closed ? '<p class="small">Closed.</p>' : access(c)
+            ? `<p class="small" style="margin-top:-4px">Their private link works until <b>${fmt(c.accessUntil)}</b>. It shows ${c.readout ? 'the readout, ' : ''}their intakes${(c.walls || []).length ? ' and sessions' : ''}.</p>
               <div class="alink"><input readonly id="cLink" value="${esc(linkFor(c.token))}" aria-label="Client link"><button class="btn" type="button" id="cCopy">Copy</button></div>
               <div class="aact" style="justify-content:flex-start"><button class="btn quiet" type="button" id="cExt">Extend 30 days</button><button class="btn quiet" type="button" id="cEnd">End access now</button></div>`
             : `<p class="small" style="margin-top:-4px">Not shared yet. Publishing the readout opens a private link for 30 days.</p><button class="btn" type="button" id="cExt">Share without a readout</button>`}
-            <label class="acheck" style="margin-top:12px"><input type="checkbox" id="cKeep" ${c.keep ? 'checked' : ''} ${closed ? 'disabled' : ''}> <span>The client agreed we keep an anonymised copy when the case closes.</span></label></div>
-          ${closed ? '' : `<div class="panel${sec === 'access' ? ' on' : ''}" data-s="access"><h3>Team intake</h3><p class="small" style="margin-top:-4px">Send one link to several people in this organisation. Each intake lands in this case file, so you can see where they agree and where they differ, layer by layer.</p>
-            ${c.teamToken ? `<div class="alink"><input readonly id="cTeam" value="${esc(teamLink(c.teamToken))}" aria-label="Team intake link"><button class="btn" type="button" id="cTeamCopy">Copy</button></div><div class="aact" style="justify-content:flex-start"><button class="btn quiet" type="button" id="cTeamOff">Turn the link off</button></div>`
-              : '<button class="btn" type="button" id="cTeamOn">Create a team intake link</button>'}</div>`}
-        </div>
-      </div>
-      <div class="panel cdraft${sec === 'readout' ? ' on' : ''}" data-s="readout" id="cDraft"></div>
-      ${closed ? '' : `<div class="panel${sec === 'access' ? ' on' : ''}" data-s="access"><h3>Close the case</h3><p class="small" style="margin-top:-4px">Ends the client link. With their agreement, the case stays as an anonymised record: no organisation name, no city. Without it, everything is deleted.</p>
-        <div class="aact" style="justify-content:flex-start"><button class="btn" type="button" id="cAnon" ${c.keep ? '' : 'disabled'}>Close and anonymise</button><button class="btn quiet" type="button" id="cDel">Delete the case file</button></div></div>`}
+          <label class="acheck" style="margin-top:12px"><input type="checkbox" id="cKeep" ${c.keep ? 'checked' : ''} ${ro}> <span>The client agreed we keep an anonymised copy when the case closes.</span></label></div>
+        ${closed ? '' : `<div class="panel"><h3>Close the case</h3><p class="small" style="margin-top:-4px">Ends the client link. With their agreement, the case stays as an anonymised record: no organisation name, no city. Without it, everything is deleted.</p>
+          <div class="aact" style="justify-content:flex-start"><button class="btn" type="button" id="cAnon" ${c.keep ? '' : 'disabled'}>Close and anonymise</button><button class="btn quiet" type="button" id="cDel">Delete the case file</button></div></div>`}</div>
+        <div class="panel"><h3>Follow-up</h3><p class="small" style="margin-top:-4px">Check-ins after the readout: what changed, what’s next.</p>
+          ${closed ? '' : `<div class="nrow"><input type="date" id="fAt" value="${new Date().toLocaleDateString('en-CA')}" aria-label="Date"><input id="fT" maxlength="800" placeholder="What happened?" aria-label="Follow-up"><button class="btn" type="button" id="fAdd">Add</button></div>`}
+          <div class="flog">${W.follow.length ? W.follow.slice().reverse().map((f, x) => `<p class="crow"><span><b>${esc(f.at)}</b><br>${esc(f.t)}</span>${closed ? '' : `<button type="button" class="btn quiet sm" data-fd="${W.follow.length - 1 - x}">Remove</button>`}</p>`).join('') : '<p class="small">Nothing yet.</p>'}</div></div></div>`;
+    el.innerHTML = `<div class="case">
+      <button class="btn quiet" type="button" id="cBack">← All case files</button>
+      <div class="rhead" style="margin:14px 0 10px"><div><h2 style="margin:0;font-size:clamp(26px,3vw,36px)">${esc(c.org || 'Anonymised case')}</h2>
+        <p class="small" style="margin:6px 0 0">${esc([{ business: 'Business', public: 'Public sector', nonprofit: 'Non-profit', other: 'Other' }[P.type], P.sector, P.size && P.size + ' people', 'started ' + fmt(c.createdAt)].filter(Boolean).join(' · '))}</p></div>
+        <div class="cmeta">${pill(c)}<label class="cown">Owner <select id="cOwner" ${ro}>${hosts.map(h => `<option value="${esc(h.id)}" ${String(h.id) === String(c.owner) ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}${c.owner == null ? '<option value="" selected>No owner</option>' : ''}</select></label></div></div>
+      ${closed ? '<p class="anote">This case is closed and anonymised. It stays in the library for patterns across organisations.</p>' : ''}
+      <nav class="psteps" aria-label="Steps">${STEPS.map(([k, n], j) => `<button type="button" data-step="${k}" ${k === st ? 'aria-current="step"' : ''} class="${done[k] ? 'done' : ''}"><i>${j + 1}</i>${n}</button>`).join('')}</nav>
+      <div class="ppage">${page}</div>
+      <div class="pnav">${si > 0 ? `<button class="btn" type="button" data-step="${STEPS[si - 1][0]}">‹ ${STEPS[si - 1][1]}</button>` : '<span></span>'}${si < STEPS.length - 1 ? `<button class="btn solid" type="button" data-step="${STEPS[si + 1][0]}">${STEPS[si + 1][1]} ›</button>` : ''}</div>
     </div>`;
     const reload = () => caseFile(el, id, true);
     $('cBack').onclick = () => { view.caseId = null; studio(el); };
-    el.querySelectorAll('.csecs button').forEach(b => b.onclick = () => { sec = b.dataset.sec; el.querySelectorAll('.csecs button').forEach(x => x.setAttribute('aria-selected', x === b)); el.querySelectorAll('[data-s]').forEach(p => p.classList.toggle('on', p.dataset.s === sec)); el.querySelector('.csecs').scrollIntoView({ block: 'nearest' }); });
+    // moving between steps saves what's on the page first
+    el.querySelectorAll('[data-step]').forEach(b => b.onclick = async () => { if (!closed && dirty) await saveWork(false); view.step = b.dataset.step; reload(); window.scrollTo({ top: 0 }); });
+    $('cOwner').onchange = async e => { try { await db().saveCase(id, { owner: e.target.value }); toast('Owner changed'); } catch (err) { toast(err.message); } };
+    let dirty = false; el.querySelectorAll('.ppage textarea, .ppage input, .ppage select').forEach(x => x.addEventListener('input', () => { if (x.closest('#wCauses,#wRecs') || /^w/.test(x.id)) dirty = true; }));
+    const readWork = () => { const w = { ...W };
+      if ($('wFirst')) w.first = $('wFirst').value;
+      if ($('wProblem')) { w.problem = $('wProblem').value; w.hurts = Object.fromEntries(['S', 'T', 'O', 'V'].map(k => [k, $('wH' + k).value])); }
+      if ($('wCauses')) w.causes = [...el.querySelectorAll('#wCauses .wrow2')].map(r => ({ t: r.querySelector('[data-c=t]').value, l: r.querySelector('[data-c=l]').value, st: r.querySelector('[data-c=st]').value, ev: r.querySelector('[data-c=ev]').value }));
+      if ($('wRecs')) w.recs = [...el.querySelectorAll('#wRecs .wrow2')].map(r => ({ what: r.querySelector('[data-r=what]').value, why: r.querySelector('[data-r=why]').value, owner: r.querySelector('[data-r=owner]').value, effort: r.querySelector('[data-r=effort]').value, impact: r.querySelector('[data-r=impact]').value, timing: r.querySelector('[data-r=timing]').value }));
+      return cleanWork(w); };
+    const saveWork = async (again = true) => { try { await db().saveCase(id, { work: readWork() }); dirty = false; toast('Saved'); if (again) reload(); } catch (err) { toast(err.message); } };
+    el.querySelectorAll('[data-wsave]').forEach(b => b.onclick = () => saveWork());
+    const rmRows = () => el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { b.closest('.wrow2').remove(); dirty = true; });
+    rmRows();
+    if ($('wAddCause')) $('wAddCause').onclick = () => { $('wCauses').insertAdjacentHTML('beforeend', causeRow({ t: '', l: 'W', st: 'suspected', ev: '' })); rmRows(); dirty = true; $('wCauses').lastElementChild.querySelector('input').focus(); };
+    if ($('wAddRec')) $('wAddRec').onclick = () => { $('wRecs').insertAdjacentHTML('beforeend', recRow({ what: '', why: '', owner: '', effort: 'medium', impact: 'medium', timing: 'next' })); rmRows(); dirty = true; $('wRecs').lastElementChild.querySelector('input').focus(); };
+    if ($('fAdd')) $('fAdd').onclick = async () => { const t = $('fT').value.trim(); if (!t) return; await db().saveCase(id, { work: cleanWork({ ...W, follow: [...W.follow, { at: $('fAt').value || new Date().toLocaleDateString('en-CA'), t }] }) }); reload(); };
+    el.querySelectorAll('[data-fd]').forEach(b => twoTap(b, 'Tap again', async () => { const f = W.follow.slice(); f.splice(+b.dataset.fd, 1); await db().saveCase(id, { work: cleanWork({ ...W, follow: f }) }); reload(); }));
     if ($('nMore')) $('nMore').onclick = () => { allNotes = !allNotes; reload(); };
     // notes
     let kind = 'interview';
@@ -439,21 +613,25 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     el.querySelectorAll('.jsel').forEach(sl => sl.onchange = async () => { const k = sl.dataset.j, v = +sl.value, j = { ...(c.judgement || {}) }; if (v) j[k] = v; else delete j[k];
       try { await db().saveCase(id, { judgement: j }); reload(); } catch (err) { toast(err.message); } });
     el.querySelectorAll('[data-iu]').forEach(b => b.onclick = async () => { await db().linkIntake(b.dataset.iu, null); reload(); });
-    // walls
-    walls(c, id, reload);
+    if ($('cWalls')) walls(c, id, reload);
     // access
     if ($('cCopy')) $('cCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cLink').value); toast('Link copied'); } catch (e) { $('cLink').select(); } };
     if ($('cExt')) $('cExt').onclick = async () => { await db().action(id, 'extend'); toast('The link works for another 30 days'); reload(); };
     if ($('cEnd')) twoTap($('cEnd'), 'Tap again to end', async () => { await db().action(id, 'end'); reload(); });
-    $('cKeep').onchange = async e => { await db().saveCase(id, { keep: e.target.checked }); reload(); };
-    $('cOwner').onchange = async e => { try { await db().saveCase(id, { owner: e.target.value }); toast('Owner changed'); } catch (err) { toast(err.message); } };
+    if ($('cKeep')) $('cKeep').onchange = async e => { await db().saveCase(id, { keep: e.target.checked }); reload(); };
     if ($('cTeamOn')) $('cTeamOn').onclick = async () => { await db().action(id, 'team'); reload(); };
     if ($('cTeamCopy')) $('cTeamCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cTeam').value); toast('Link copied'); } catch (e) { $('cTeam').select(); } };
     if ($('cTeamOff')) twoTap($('cTeamOff'), 'Tap again to turn off', async () => { await db().action(id, 'teamoff'); reload(); });
     if ($('cAnon')) twoTap($('cAnon'), 'Tap again to close', async () => { try { await db().action(id, 'anonymise'); reload(); } catch (err) { toast(err.message); } });
     if ($('cDel')) twoTap($('cDel'), 'Tap again: this can’t be undone', async () => { await db().action(id, 'delete'); view.caseId = null; studio(el); });
-    paintDraft(c, d.notes, rs, id, reload, unpub, closed);
+    if ($('cDraft')) paintDraft(c, d.notes, rs, id, reload, unpub, closed);
   }
+  const causeRow = c => `<div class="wrow2"><input data-c="t" maxlength="400" value="${esc(c.t)}" placeholder="A root cause" aria-label="Root cause">
+    <select data-c="l" aria-label="Layer">${opts(LAY, c.l)}</select><select data-c="st" aria-label="Status">${opts([['suspected', 'Suspected'], ['confirmed', 'Confirmed']], c.st)}</select>
+    <input data-c="ev" maxlength="60" value="${esc(c.ev)}" placeholder="Notes, e.g. #12, #15" aria-label="Supporting notes"><button type="button" class="btn quiet sm" data-rm>Remove</button></div>`;
+  const recRow = r => `<div class="wrow2 wrec"><input data-r="what" maxlength="300" value="${esc(r.what)}" placeholder="What we recommend" aria-label="Recommendation">
+    <input data-r="why" maxlength="400" value="${esc(r.why)}" placeholder="Why: the root cause it addresses" aria-label="Why"><input data-r="owner" maxlength="60" value="${esc(r.owner)}" placeholder="Owner (a role)" aria-label="Owner">
+    <label>Effort<select data-r="effort">${opts(HML, r.effort)}</select></label><label>Impact<select data-r="impact">${opts(HML, r.impact)}</select></label><label>When<select data-r="timing">${opts(WHEN, r.timing)}</select></label><button type="button" class="btn quiet sm" data-rm>Remove</button></div>`;
 
   function walls(c, id, reload) {
     const box = $('cWalls'), PI = window.PostIt, ids = c.walls || [];
@@ -461,7 +639,10 @@ If there is little evidence for a layer, say so in "read" and set its confidence
     let un = null; un = PI.main.watchCanvases(all => { if (un) { un(); un = null; } else setTimeout(() => un && un(), 0);
       const mine = all.filter(w => ids.includes(w.id)), rest = all.filter(w => !ids.includes(w.id));
       box.innerHTML = `${mine.length ? mine.map(w => `<p class="crow"><span><b>${esc(w.question)}</b><br><span class="small">${esc(w.code || '')}${w.label ? ' · ' + esc(w.label) : ''}</span></span>${c.status === 'closed' ? '' : `<button type="button" class="btn quiet sm" data-wu="${esc(w.id)}">Take out</button>`}</p>`).join('') : '<p class="small">No sessions linked yet. Link a sticky wall or canvas session run with this team.</p>'}
-        ${rest.length && c.status !== 'closed' ? `<div class="nrow" style="margin-top:8px"><select id="wPick" aria-label="Wall">${rest.map(w => `<option value="${esc(w.id)}">${esc(w.question)}${w.code ? ' · ' + esc(w.code) : ''}</option>`).join('')}</select><button class="btn" type="button" id="wAdd">Link</button></div>` : ''}`;
+        ${rest.length && c.status !== 'closed' ? `<div class="nrow" style="margin-top:8px"><select id="wPick" aria-label="Wall">${rest.map(w => `<option value="${esc(w.id)}">${esc(w.question)}${w.code ? ' · ' + esc(w.code) : ''}</option>`).join('')}</select><button class="btn" type="button" id="wAdd">Link</button></div>` : ''}
+        ${c.status !== 'closed' && PI.mainCaps && PI.mainCaps.host ? `<details class="kmore" style="margin-top:10px"><summary>+ New session for this team</summary><div class="nrow" style="margin-top:8px"><select id="wNewT" aria-label="Canvas">${window.NPITemplates ? NPITemplates.list.map(t => `<option value="${esc(t.id)}">${t.id === 'blank' ? 'Sticky wall (blank)' : esc(t.name)}</option>`).join('') : ''}</select><input id="wNewQ" maxlength="200" placeholder="The question for the team" aria-label="Question"><button class="btn solid" type="button" id="wNew">Create</button></div><p class="small" style="margin:6px 0 0">It is private, linked to this case file, and appears in the Studio’s Canvases or Sticky walls tab for its QR code and settings.</p></details>` : ''}`;
+      if ($('wNew')) $('wNew').onclick = async () => { const q = $('wNewQ').value.trim(); if (!q) { $('wNewQ').focus(); return; }
+        try { const wid = await PI.main.createCanvas(q, c.org || '', $('wNewT').value, { keep: false }); await db().saveCase(id, { walls: [...ids, wid] }); toast('Session created and linked'); reload(); } catch (err) { toast(err.message || 'Could not create the session'); } };
       if ($('wAdd')) $('wAdd').onclick = async () => { await db().saveCase(id, { walls: [...ids, $('wPick').value] }); reload(); };
       box.querySelectorAll('[data-wu]').forEach(b => b.onclick = async () => { await db().saveCase(id, { walls: ids.filter(x => x !== b.dataset.wu) }); reload(); });
     });
@@ -527,5 +708,5 @@ If there is little evidence for a layer, say so in "read" and set its confidence
 
   const openCases = async () => (await db().listCases()).filter(c => c.status !== 'closed');
   async function linkWall(cid, wid) { const d = await db().getCase(cid); await db().saveCase(cid, { walls: [...new Set([...(d.case.walls || []), wid])] }); }
-  window.NPICases = { submit, keepBox, stat, openCases, linkWall, client, studio, open(id) { view.caseId = id; view.tab = 'cases'; }, home() { view.caseId = null; }, PROMPT: RULES, aiInput, cleanDraft, cleanIntake };
+  window.NPICases = { submit, requestBox, request: o => db().request(o), stat, openCases, linkWall, client, studio, open(id) { view.caseId = id; view.tab = 'cases'; }, home() { view.caseId = null; view.engId = null; view.intakeId = null; }, PROMPT: RULES, aiInput, cleanDraft, cleanIntake };
 })();

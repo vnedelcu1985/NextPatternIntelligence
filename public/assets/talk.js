@@ -24,8 +24,8 @@
   function render(el) {
     shownAt = Date.now();
     const r = window.NPIAssess && NPIAssess.last && NPIAssess.last();
-    const link = r && r.saved && r.saved.token ? (CFG.publicUrl || location.href.split('#')[0]) + '#r-' + r.saved.token : '';
-    const live = !!CFG.api, code = r && r.saved && r.saved.code ? r.saved.code : '', pe = (r && r.person) || (window.NPIAssess && NPIAssess.state && NPIAssess.state.person) || {};
+    const hasIntake = !!(r && r.ans && Object.keys(r.ans).length);   // their last intake, kept in this browser
+    const live = !!CFG.api, pe = {};
     el.innerHTML = `<div class="talk">
       <div class="tleft">
         <h1>Let’s <span class="pk">talk</span>.</h1>
@@ -45,14 +45,13 @@
             <div class="fld"><label for="tOrg">Organisation <small>(optional)</small></label><input id="tOrg" autocomplete="organization" maxlength="120"></div>
             <div class="fld"><label for="tRole">Role or title <small>(optional)</small></label><input id="tRole" autocomplete="organization-title" maxlength="80"></div>
             <div class="fld"><label for="tPhone">Phone <small>(optional)</small></label><input id="tPhone" type="tel" autocomplete="tel" maxlength="40"></div>
-            <div class="fld"><label for="tCode">Intake code <small>(if you have one)</small></label><input id="tCode" maxlength="12" placeholder="NPI-I-48217" value="${esc(code)}" autocapitalize="characters" spellcheck="false"></div>
             <div class="fld"><label for="tReason">What brings you here?</label><select id="tReason" required><option value="">Choose one</option>${REASONS.map(x => `<option ${r && r.saved && x === REASONS[0] ? 'selected' : ''}>${x}</option>`).join('')}</select><span class="terr" id="eReason"></span></div>
           </div>
           <div class="fld" style="margin-top:12px"><label for="tMsg">What’s on your mind?</label><textarea id="tMsg" rows="5" maxlength="3000" required></textarea><span class="small" id="tHint"></span><span class="terr" id="eMessage"></span></div>
-          ${link ? `<label class="acheck" style="margin-top:10px"><input type="checkbox" id="tLink" checked> <span>Include my private intake link, so you can see my results before we talk.</span></label>` : ''}
+          ${hasIntake ? `<label class="acheck" style="margin-top:10px"><input type="checkbox" id="tLink" checked> <span>Include my intake answers from this browser, so you can prepare.</span></label>` : ''}
           <p class="terr" id="tErr" role="alert"></p>
           <div class="tsend"><button class="btn solid" id="tSend">Send</button><span class="small">We only use your details to reply to you.</span></div>
-          ${live ? '' : `<p class="small" style="margin:8px 0 0">In this preview, Send opens an email to ${EMAIL}.</p>`}
+          ${live ? '' : `<p class="small" style="margin:8px 0 0">In this preview, your note goes to the Studio’s Engagements tab.</p>`}
         </form>
       </div></div>`;
     const $ = id => document.getElementById(id);
@@ -61,26 +60,25 @@
     $('tForm').onsubmit = async e => {
       e.preventDefault();
       const d = { name: $('tName').value.trim(), email: $('tEmail').value.trim(), org: $('tOrg').value.trim(), role: $('tRole').value.trim(), phone: $('tPhone').value.trim(),
-        reason: $('tReason').value, message: $('tMsg').value.trim(), link: link && $('tLink') && $('tLink').checked ? link : '', code: (v => /^NPI-?I-?\d{5}$/.test(v) ? 'NPI-I-' + v.slice(-5) : '')($('tCode').value.trim().toUpperCase().replace(/\s+/g, '')), website: $('tWeb').value, t: Date.now() - shownAt };
+        reason: $('tReason').value, message: $('tMsg').value.trim(), intake: hasIntake && $('tLink') && $('tLink').checked ? { ver: r.ver, profile: r.profile, ans: r.ans, block: r.block } : null, website: $('tWeb').value, t: Date.now() - shownAt };
       const errs = {};
       if (!d.name) errs.name = 'Tell us your name.';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) errs.email = 'Check your email address.';
       if (!d.reason) errs.reason = 'Choose what brings you here.';
-      if ($('tCode').value.trim() && !d.code) { $('tErr').textContent = 'Check the intake code: it looks like NPI-I-48217.'; return; }
       if (d.message.length < 10) errs.message = 'Tell us a little more (at least a sentence).';
       ['name', 'email', 'reason', 'message'].forEach(k => { $('e' + k[0].toUpperCase() + k.slice(1)).textContent = errs[k] || ''; });
       $('tErr').textContent = '';
       if (Object.keys(errs).length) { const f = Object.keys(errs)[0]; ({ name: $('tName'), email: $('tEmail'), reason: $('tReason'), message: $('tMsg') })[f].focus(); return; }
-      if (!live) {
-        const body = `${d.message}\n\n${d.name}${d.role ? ', ' + d.role : ''}${d.org ? ', ' + d.org : ''}${d.phone ? '\n' + d.phone : ''}${d.code ? '\n\nIntake code: ' + d.code : ''}${d.link ? '\n\nMy intake: ' + d.link : ''}`;
-        location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Let’s talk: ' + d.reason)}&body=${encodeURIComponent(body)}`; return;
+      if (!live) {   // the preview: the request goes to this browser's Studio → Engagements
+        await NPICases.request({ kind: 'other', source: 'talk', name: d.name, email: d.email, org: d.org, message: `${d.reason}. ${d.message}${d.role ? '\nRole: ' + d.role : ''}${d.phone ? '\nPhone: ' + d.phone : ''}`, intake: d.intake, t: 99999 });
+        $('tBox').innerHTML = `<div class="tsent"><h2>Thank you, ${esc(d.name.split(' ')[0])}.</h2><p>In this preview, your note appears in Next Pattern Studio → Engagements.</p><a class="btn" href="#home">Back to the tools</a></div>`; return;
       }
       const b = $('tSend'); b.disabled = true; b.textContent = 'Sending…';
       try {
         const res = await fetch(CFG.api.replace(/\/?$/, '/') + 'contact.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
         const j = await res.json().catch(() => ({}));
         if (!res.ok) { if (j.fields) Object.entries(j.fields).forEach(([k, v]) => { const x = $('e' + k[0].toUpperCase() + k.slice(1)); if (x) x.textContent = v; }); throw new Error(j.error || 'We couldn’t send your message.'); }
-        $('tBox').innerHTML = `<div class="tsent"><h2>Thank you, ${esc(d.name.split(' ')[0])}.</h2><p>We’ve received your note, and one of us will reply within two business days.</p>${d.link ? '<p class="small">Your intake link came with it.</p>' : ''}<a class="btn" href="#home">Back to the tools</a></div>`;
+        $('tBox').innerHTML = `<div class="tsent"><h2>Thank you, ${esc(d.name.split(' ')[0])}.</h2><p>We’ve received your note, and one of us will reply within two business days.</p>${d.intake ? '<p class="small">Your intake answers came with it.</p>' : ''}<a class="btn" href="#home">Back to the tools</a></div>`;
       } catch (err) { $('tErr').textContent = (err.message || 'We couldn’t send your message.') + ` You can also email ${EMAIL}.`; b.disabled = false; b.textContent = 'Send'; }
     };
   }

@@ -63,6 +63,7 @@ $set = []; $val = [];
 if (array_key_exists('org', $b)) { $set[] = 'org = ?'; $val[] = str($b['org'], 120); }
 if (array_key_exists('profile', $b)) { $set[] = 'profile_json = ?'; $val[] = jenc(clean_profile($b['profile'])); }
 if (array_key_exists('keep', $b)) { $set[] = 'keep_copy = ?'; $val[] = !empty($b['keep']) ? 1 : 0; }
+if (array_key_exists('work', $b)) { $set[] = 'work_json = ?'; $val[] = jenc(clean_work($b['work'])); }
 if (array_key_exists('owner', $b)) { $o = (int)$b['owner']; $st = db()->prepare('SELECT 1 FROM studio_users WHERE id = ? AND is_active = 1'); $st->execute([$o]);
   if (!$st->fetch()) fail('That host was not found'); $set[] = 'owner_id = ?'; $val[] = $o; }
 if (array_key_exists('judgement', $b)) { $j = [];
