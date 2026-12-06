@@ -47,7 +47,7 @@
     root.classList.add('nb');
     root.innerHTML = `<div class="nb-view" tabindex="0" role="region" aria-label="Board. Plus and minus keys zoom, zero fits everything."><div class="nb-world"><svg class="nb-bg" aria-hidden="true"></svg><div class="nb-zones"></div><div class="nb-notes"></div><svg class="nb-marks" aria-hidden="true"></svg></div></div>
       <div class="nb-zoom" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">−</button><span class="nb-pct" aria-live="polite">100%</span><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="fit" class="nb-fit">Fit all</button></div>
-      <div class="nb-pad" role="button" tabindex="0" aria-label="A pad of blank notes: drag one onto the board, or press Enter" hidden><div class="note c1 nb-ps nb-ps3" aria-hidden="true"></div><div class="note c1 nb-ps nb-ps2" aria-hidden="true"></div><div class="note c1 nb-ps nb-ps1" aria-hidden="true"><span>Drag a note</span></div></div>
+      <div class="nb-pad" role="button" tabindex="0" aria-label="A pad of blank notes: drag one onto the board, or press Enter" hidden><div class="note c1 nb-ps nb-ps3" aria-hidden="true"></div><div class="note c1 nb-ps nb-ps2" aria-hidden="true"></div><div class="note c1 nb-ps nb-ps1" aria-hidden="true"><span>Drag a note</span></div><button type="button" class="nb-pgrip" aria-label="Move the pad of notes" title="Move the pad"><i></i><i></i><i></i><i></i><i></i><i></i></button></div>
       <div class="nb-over"></div>`;
     const view = root.querySelector('.nb-view'), world = root.querySelector('.nb-world'), bg = root.querySelector('.nb-bg'),
       zl = root.querySelector('.nb-zones'), nl = root.querySelector('.nb-notes'), over = root.querySelector('.nb-over'), pct = root.querySelector('.nb-pct'), pad = root.querySelector('.nb-pad');
@@ -151,7 +151,7 @@
         el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; el.style.rotate = '-1.5deg';
       });
       nl.querySelectorAll('.nb-draft').forEach(el => { if (!drafts[el.dataset.draft]) el.remove(); });
-      pad.hidden = !o.onAdd || themed || (o.canAdd ? !o.canAdd() : false);
+      pad.hidden = !o.onAdd || themed || (o.canAdd ? !o.canAdd() : false); placeChrome();
       over.innerHTML = data.overlay || '';
       if (!user) fit(); else apply();
       ran();
@@ -247,10 +247,37 @@
       if (b.dataset.z === 'fit') fit(); else zoomAt(b.dataset.z === 'in' ? 1.25 : 0.8, r.width / 2, r.height / 2); });
     zl.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b && o.onAdd) o.onAdd(b.dataset.add); });
     nl.addEventListener('click', e => { const b = e.target.closest('[data-dx]'); if (b) { delete drafts[b.dataset.dx]; render(data); } });
+    // the zoom bar and the pad stay on the part of the board that is on screen (on a phone the board can run below it)
+    const PADK = 'npi-pad-pos';
+    const padSaved = () => { try { const v = JSON.parse(localStorage.getItem(PADK) || 'null'); return v && isFinite(v.fx) && isFinite(v.fy) ? v : null; } catch (_) { return null; } };
+    function placeChrome() {
+      const r = root.getBoundingClientRect(); if (!r.height) return;
+      const vv = window.visualViewport, visTop = Math.max(r.top, vv ? vv.offsetTop : 0), visBot = Math.min(r.bottom, vv ? vv.offsetTop + vv.height : innerHeight);
+      const lift = Math.max(0, Math.min(r.height - 120, r.bottom - visBot)); root.style.setProperty('--nb-lift', lift + 'px');
+      const sp = padSaved(), pw = pad.offsetWidth || 104, ph = pad.offsetHeight || 84;
+      if (!sp) { pad.style.left = pad.style.top = pad.style.right = pad.style.bottom = ''; return; }
+      const minT = Math.max(8, visTop - r.top + 8), maxT = Math.max(minT, visBot - r.top - ph - 8);
+      pad.style.left = Math.max(8, Math.min(r.width - pw - 8, sp.fx * r.width)) + 'px'; pad.style.top = Math.max(minT, Math.min(maxT, sp.fy * r.height)) + 'px'; pad.style.right = 'auto'; pad.style.bottom = 'auto';
+    }
+    const onWin = () => requestAnimationFrame(placeChrome);
+    addEventListener('scroll', onWin, { passive: true }); addEventListener('resize', onWin); if (window.visualViewport) { visualViewport.addEventListener('resize', onWin); visualViewport.addEventListener('scroll', onWin); }
+    new ResizeObserver(onWin).observe(root);
+    const grip = pad.querySelector('.nb-pgrip');
+    grip.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); const r = root.getBoundingClientRect(), b = pad.getBoundingClientRect(), ox = e.clientX - b.left, oy = e.clientY - b.top;
+      pad.classList.add('moving'); try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+      const mv = ev => { const x = Math.max(4, Math.min(r.width - b.width - 4, ev.clientX - r.left - ox)), y = Math.max(4, Math.min(r.height - b.height - 4, ev.clientY - r.top - oy));
+        pad.style.left = x + 'px'; pad.style.top = y + 'px'; pad.style.right = 'auto'; pad.style.bottom = 'auto'; };
+      const up = ev => { grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); pad.classList.remove('moving');
+        try { localStorage.setItem(PADK, JSON.stringify({ fx: parseFloat(pad.style.left) / r.width, fy: parseFloat(pad.style.top) / r.height })); } catch (_) {} placeChrome(); };
+      grip.addEventListener('pointermove', mv); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+    });
+    grip.addEventListener('dblclick', e => { e.stopPropagation(); try { localStorage.removeItem(PADK); } catch (_) {} placeChrome(); });   // double-click the grip: back to the corner
     // the pad: pull a blank note off and drop it on the board
     const newDraft = (x, y) => { const z = zones.length ? zoneAt(x + NW / 2, y + NH / 2) : null; if (zones.length && !z) return false;
       const id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); drafts[id] = { x: Math.max(0, x), y: Math.max(0, y) }; user = true; render(data); return true; };
     pad.addEventListener('pointerdown', e => {
+      if (e.target.closest('.nb-pgrip')) return;
       e.preventDefault(); const sx = e.clientX, sy = e.clientY; let ghost = null;
       const mv = ev => { if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
         if (!ghost) { ghost = document.createElement('div'); ghost.className = 'note c1 nb-ghost'; ghost.style.width = NW * s + 'px'; ghost.style.minHeight = NH * s + 'px'; document.body.appendChild(ghost); }
@@ -279,7 +306,7 @@
       // (a refresh that left before the move was saved would otherwise put it back)
       reconcile(moves) { const now = Date.now(); Object.keys(pending).forEach(k => { const p = pending[k], m = (moves || {})[k];
         if ((m && Math.abs(m.x - p.x) < 2 && Math.abs(m.y - p.y) < 2 && (!p.sz || Math.abs((m.sz || 0) - p.sz) < .02)) || now - (p.at || 0) > 15000) delete pending[k]; }); },
-      destroy() { ro.disconnect(); after.clear(); capture = null; }
+      destroy() { ro.disconnect(); after.clear(); capture = null; removeEventListener('scroll', onWin); removeEventListener('resize', onWin); if (window.visualViewport) { visualViewport.removeEventListener('resize', onWin); visualViewport.removeEventListener('scroll', onWin); } }
     };
   }
   window.NPIBoard = { create, NW, NH };
