@@ -11,6 +11,7 @@
      onAdd(zoneKey, x, y, draft)     the + of a zone, a double-click on the board, or a blank note taken from the pad
                                      (draft.done() removes the blank note once it has been written)
      canAdd()                  true when people may add notes now (shows the pad of blank notes)
+     pad                       false: never show the pad of blank notes
      onOpen(key)               double-click (or double-tap) on a note
      wheelPan                  true: plain scrolling pans the board (full-page boards)
    render(data): { notes:[{key,zone,...}], moves:{key:{x,y,z}}, template, step, themes, overlay }
@@ -151,7 +152,7 @@
         el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; el.style.rotate = '-1.5deg';
       });
       nl.querySelectorAll('.nb-draft').forEach(el => { if (!drafts[el.dataset.draft]) el.remove(); });
-      pad.hidden = !o.onAdd || themed || (o.canAdd ? !o.canAdd() : false); placeChrome();
+      pad.hidden = o.pad === false || !o.onAdd || themed || (o.canAdd ? !o.canAdd() : false); placeChrome();   // pad:false hides it (the Canvas pages)
       over.innerHTML = data.overlay || '';
       if (!user) fit(); else apply();
       ran();

@@ -6,11 +6,11 @@
 <title>Next Pattern Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/chrome.css?v=20261213a">
-<link rel="stylesheet" href="assets/sticky.css?v=20261213a">
-<link rel="stylesheet" href="assets/board.css?v=20261213a">
-<link rel="stylesheet" href="assets/postit.css?v=20261213a">
-<link rel="stylesheet" href="assets/assess.css?v=20261213a">
+<link rel="stylesheet" href="assets/chrome.css?v=20261213b">
+<link rel="stylesheet" href="assets/sticky.css?v=20261213b">
+<link rel="stylesheet" href="assets/board.css?v=20261213b">
+<link rel="stylesheet" href="assets/postit.css?v=20261213b">
+<link rel="stylesheet" href="assets/assess.css?v=20261213b">
 <style>
 /* VOICE: plain-spoken advisor, the same voice as nextpatternintel.com.
    IDEA: the engine's stacked glass layers: S, T, O and F as isometric tiles joined by live connectors; energy flows up the rails and breaks where layers misalign.
@@ -454,23 +454,23 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/chrome.js?v=20261213a"></script>
-<script src="config.js?v=20261213a"></script>
-<script src="assets/qrcode.js?v=20261213a"></script>
-<script src="assets/templates.js?v=20261213a"></script>
-<script src="assets/sticky.js?v=20261213a"></script>
-<script src="assets/board.js?v=20261213a"></script>
-<script src="assets/marks.js?v=20261213a"></script>
-<script src="assets/store.js?v=20261213a"></script>
-<script src="assets/postit.js?v=20261213a"></script>
-<script src="assets/rubric.js?v=20261213a"></script>
-<script src="assets/assess.js?v=20261213a"></script>
-<script src="assets/cases.js?v=20261213a"></script>
-<script src="assets/print.js?v=20261213a"></script>
-<script src="assets/activity.js?v=20261213a"></script>
-<script src="assets/talk.js?v=20261213a"></script>
-<script src="assets/pdf.js?v=20261213a"></script>
-<script src="assets/editor.js?v=20261213a"></script>
+<script src="assets/chrome.js?v=20261213b"></script>
+<script src="config.js?v=20261213b"></script>
+<script src="assets/qrcode.js?v=20261213b"></script>
+<script src="assets/templates.js?v=20261213b"></script>
+<script src="assets/sticky.js?v=20261213b"></script>
+<script src="assets/board.js?v=20261213b"></script>
+<script src="assets/marks.js?v=20261213b"></script>
+<script src="assets/store.js?v=20261213b"></script>
+<script src="assets/postit.js?v=20261213b"></script>
+<script src="assets/rubric.js?v=20261213b"></script>
+<script src="assets/assess.js?v=20261213b"></script>
+<script src="assets/cases.js?v=20261213b"></script>
+<script src="assets/print.js?v=20261213b"></script>
+<script src="assets/activity.js?v=20261213b"></script>
+<script src="assets/talk.js?v=20261213b"></script>
+<script src="assets/pdf.js?v=20261213b"></script>
+<script src="assets/editor.js?v=20261213b"></script>
 <footer class="sfoot" id="sfoot"><div class="wrap">
   <div class="sfcta" id="sfcta"><h2 id="sfHead">Let’s look at your organisation together.</h2>
     <div class="sfgo"><a class="sfbtn" href="#talk" id="sfBtn">Talk to us</a><p>or write to <a href="mailto:hello@nextpatternintelligence.com">hello@nextpatternintelligence.com</a></p></div></div>
@@ -515,7 +515,7 @@ async function canvasPage(tid,doTid){closeCanvasPage();await PostIt.ready;
  $('cdHow').innerHTML=`${Object.keys(leg).length?`<div class="panel cdkey"><h3>The colours</h3><div class="legend" style="margin:0">${Object.entries(leg).map(([k,v])=>`<span><i class="${k}" style="border-radius:3px"></i>${esc(v)}</span>`).join('')}</div></div>`:''}
   <div class="cdzones">${(T.zones||[]).map(z=>`<div><b>${esc(z.n)}</b><span>${esc(z.q||'')}</span></div>`).join('')}</div>`;
  await PostIt.ready;const ps=PostIt.practiceStore(),id=await PostIt.practiceWall(tid);cdState={tid,id,ns:[],mv:{}};
- cdB=NPIBoard.create($('cdBoard'),{noteHTML:n=>`<div class="note ${['c1','c2','c3','c4','c5'].includes(n.colour)?n.colour:'c1'}" data-k="${esc(n.key)}">${esc(n.text)}</div>`,movable:()=>false,onAdd:()=>{location.hash='try-'+tid},onOpen:()=>{location.hash='try-'+tid}});
+ cdB=NPIBoard.create($('cdBoard'),{pad:false,noteHTML:n=>`<div class="note ${['c1','c2','c3','c4','c5'].includes(n.colour)?n.colour:'c1'}" data-k="${esc(n.key)}">${esc(n.text)}</div>`,movable:()=>false,onAdd:()=>{location.hash='try-'+tid},onOpen:()=>{location.hash='try-'+tid}});
  const paint=()=>{const mv={};Object.entries(cdState.mv||{}).forEach(([k,v])=>{if(v&&(v.x>2||v.y>2))mv[k]=v});
   cdB.render({notes:cdState.ns,moves:mv,template:T,step:null,seed:id,overlay:cdState.ns.length?'':'<div class="empty-wall"><div><h2>Nothing on it yet</h2><p>Open the canvas to add your first note, or load an example.</p></div></div>'});
   {const inf=PostIt.practiceInfo(tid),has=cdState.ns.length>0;$('cdStart').textContent=has?'Continue the activity':'Start the activity';$('cdClr').hidden=!has;$('cdKeep').textContent=has?(inf.keep?'You’re keeping it until you clear it.':'It clears itself on '+new Date(inf.until).toLocaleDateString('en-GB',{day:'numeric',month:'long'})+' unless you use it again or keep it.'):'If you don’t use it for 30 days, it clears itself.'}

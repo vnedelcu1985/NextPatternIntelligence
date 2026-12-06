@@ -123,7 +123,7 @@ function listHTML(c,ns,names,mineOnly){const T=tplOf(c),card=n=>noteHTML(n,names
 /* Notes land in an organic scatter. When the wall allows it, anyone can drag a note; the new place is shared with everyone. */
 function mountBoard(el,id,onCanvas,opts={}){ /* returns the board, so screens can adjust it */let c=null,notes=[],moves={};
  const movable=()=>!!c&&c.mode!=='grouped'&&(caps.host||c.allowMove!==false);
- const B=NPIBoard.create(el,{noteHTML:n=>noteHTML(n,c&&showNames(c)),movable,wheelPan:!!opts.wheelPan,onAdd:opts.onAdd,onOpen:opts.onOpen,canAdd:()=>!!c&&isOpen(c),
+ const B=NPIBoard.create(el,{noteHTML:n=>noteHTML(n,c&&showNames(c)),movable,wheelPan:!!opts.wheelPan,onAdd:opts.onAdd,onOpen:opts.onOpen,canAdd:()=>!!c&&isOpen(c),pad:!caps.practice,
   onMove:(k,x,y,z,sz)=>store.moveNote(id,k,x,y,z,sz).catch(err=>{toast(err.message||'Could not move the note');throw err})});
  unsubs.push(()=>B.destroy());
  const paint=()=>{if(!c)return;const vis=shown(c,notes),T=tplOf(c),st=stepOf(c);onCanvas&&onCanvas(c,vis);
