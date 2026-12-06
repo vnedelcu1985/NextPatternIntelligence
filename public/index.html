@@ -6,11 +6,11 @@
 <title>Next Pattern Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/chrome.css?v=20261208a">
-<link rel="stylesheet" href="assets/sticky.css?v=20261208a">
-<link rel="stylesheet" href="assets/board.css?v=20261208a">
-<link rel="stylesheet" href="assets/postit.css?v=20261208a">
-<link rel="stylesheet" href="assets/assess.css?v=20261208a">
+<link rel="stylesheet" href="assets/chrome.css?v=20261209a">
+<link rel="stylesheet" href="assets/sticky.css?v=20261209a">
+<link rel="stylesheet" href="assets/board.css?v=20261209a">
+<link rel="stylesheet" href="assets/postit.css?v=20261209a">
+<link rel="stylesheet" href="assets/assess.css?v=20261209a">
 <style>
 /* VOICE: plain-spoken advisor, the same voice as nextpatternintel.com.
    IDEA: the engine's stacked glass layers: S, T, O and F as isometric tiles joined by live connectors; energy flows up the rails and breaks where layers misalign.
@@ -55,6 +55,7 @@ body.bare .demo,body.bare>footer{display:none}
     <a href="#home" class="npi-brand" aria-label="Next Pattern Intelligence, home"><span class="npi-logo ab-logo"></span><span class="npi-brand-txt">Next Pattern <span class="pk">Intelligence</span><small>by Next Pattern Intel</small></span></a>
     <div class="np-dnav ab-dnav"><nav aria-label="Pages" class="tabbar">
       <a href="#home" class="ab-tab" data-v="home">Tools</a><a href="#assess" class="ab-tab" data-v="assess">Intake</a><a href="#canvas" class="ab-tab" data-v="canvas">Canvas</a><a href="#postit" class="ab-tab" data-v="postit">Sticky</a><a href="#about" class="ab-tab" data-v="about">About</a>
+      <a href="#studio" class="ab-signin" data-v="studio" data-sign>Sign in</a>
       <a href="#talk" class="ab-cta-top" data-v="talk">Let’s talk</a>
     </nav></div>
   </header>
@@ -68,7 +69,7 @@ body.bare .demo,body.bare>footer{display:none}
 <div class="np-mback" aria-hidden="true" hidden></div>
 <nav id="np-mcard" class="np-mcard" aria-label="Pages" hidden>
   <span class="np-msub">Next Pattern <span class="pk">Intelligence</span> · by Next Pattern Intel</span>
-  <a href="#home" class="ab-mtab" data-v="home">Tools</a><a href="#assess" class="ab-mtab" data-v="assess">Intake</a><a href="#canvas" class="ab-mtab" data-v="canvas">Canvas</a><a href="#postit" class="ab-mtab" data-v="postit">Sticky</a><a href="#about" class="ab-mtab" data-v="about">About</a>
+  <a href="#home" class="ab-mtab" data-v="home">Tools</a><a href="#assess" class="ab-mtab" data-v="assess">Intake</a><a href="#canvas" class="ab-mtab" data-v="canvas">Canvas</a><a href="#postit" class="ab-mtab" data-v="postit">Sticky</a><a href="#about" class="ab-mtab" data-v="about">About</a><a href="#studio" class="ab-mtab" data-v="studio" data-sign>Sign in</a>
   <a href="#talk" class="np-mcta">Let’s talk</a>
 </nav>
 <div class="np-intro" aria-hidden="true" hidden>
@@ -111,6 +112,24 @@ body.bare .demo,body.bare>footer{display:none}
 .pfig{width:100%;height:auto;max-height:130px;background:var(--paper);border-radius:12px;padding:8px 0}
 .pgo{font-weight:700;color:var(--navy);margin-top:8px}
 @media (max-width:900px){.path{grid-template-columns:1fr}}
+/* framing: why it's here, explore independently, Community Signals, why we built it */
+.frame .frh{font-size:clamp(30px,3.6vw,46px);margin:6px 0 20px;max-width:20ch}
+.frgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(22px,4vw,56px);align-items:start}
+.frtxt .lead{margin:0 0 14px;color:var(--ink)}.frtxt p{max-width:60ch}.frtxt p:last-child{margin-bottom:0}
+.floop{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:fl}
+.floop li{display:grid;gap:2px;padding:16px 18px 16px 54px;border-radius:16px;border:1px solid var(--line);position:relative;counter-increment:fl}
+.floop li::before{content:counter(fl,decimal-leading-zero);position:absolute;left:18px;top:17px;font-weight:700;font-size:13px;color:var(--soft)}
+.floop b{font-size:19px;color:var(--ink)}.floop span{color:var(--body)}
+.floop .f1{background:#EAF4F5}.floop .f2{background:#FFF8DC}.floop .f3{background:#FBEDE7}
+.indep{margin-top:22px;display:flex;gap:18px 28px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:clamp(18px,2.6vw,28px);border-radius:18px;background:#EAF4F5;border:1px solid #CFE8EA}
+.indep>div{flex:1 1 420px}.indep h3{font-size:clamp(21px,2vw,26px);margin:0 0 8px}.indep p{margin:0 0 8px;max-width:70ch}.indep p.small{margin:0}
+.csig{background:var(--paper);border-top:1px solid var(--line)}
+.csig .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(18px,4vw,56px);align-items:start}
+.csig h2{font-size:clamp(28px,3.2vw,40px);margin:6px 0 0}.csig p{max-width:62ch}.csig p.small{margin-bottom:0}
+.whyb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(18px,4vw,56px);margin-top:34px;padding:clamp(20px,3vw,32px);border-radius:18px;background:var(--paper);border:1px solid var(--line)}
+.whyb h2{font-size:clamp(24px,2.6vw,32px);margin:6px 0 12px}.whyb p{max-width:62ch}.whyb>div>p:last-child{margin-bottom:0}
+.whyq{font-size:18px;color:var(--ink);border-left:3px solid var(--coral);padding-left:14px;margin:0}
+@media (max-width:900px){.frgrid,.csig .wrap,.whyb{grid-template-columns:1fr}}
 /* the footer: a call to talk, as on nextpatternintel.com */
 .sfoot{background:#454545;color:#FBFBFA;margin-top:0}
 .sfoot .wrap{padding-top:clamp(64px,8vw,120px);padding-bottom:36px;display:flex;flex-direction:column;gap:clamp(40px,5vw,72px)}
@@ -151,6 +170,22 @@ body.bare .demo,body.bare>footer{display:none}
     </div>
     <div class="fig" id="heroFig"></div>
   </div></div>
+  <div class="band frame"><div class="wrap">
+    <p class="eyebrow2">Why it’s here</p>
+    <h2 class="frh">Understanding begins with <span class="pk">participation.</span></h2>
+    <div class="frgrid">
+      <div class="frtxt">
+        <p class="lead">Next Pattern Intelligence is a space to explore challenges, share perspectives and put practical thinking to work.</p>
+        <p>Built by Next Pattern Intel, it brings together the tools, canvases and questions we use to understand how organisations work, what they are experiencing and how they can move forward.</p>
+        <p>Our tools are free to use. Through voluntary participation, we hope to learn from different perspectives, recognise emerging patterns and share what we learn back with the community.</p>
+      </div>
+      <ol class="floop" aria-label="How participation becomes better tools">
+        <li class="f1"><b>Participation</b><span>leads to understanding.</span></li>
+        <li class="f2"><b>Understanding</b><span>shapes learning.</span></li>
+        <li class="f3"><b>Learning</b><span>helps us develop and share better tools, insights and questions.</span></li>
+      </ol>
+    </div>
+  </div></div>
   <div class="band" id="tools" style="background:var(--paper);border-block:1px solid var(--line)"><div class="wrap">
     <h2 style="font-size:34px">The toolkit</h2>
     <p style="margin:0">Each tool stands on its own. Use one, or use them together.</p>
@@ -173,6 +208,7 @@ body.bare .demo,body.bare>footer{display:none}
       <a class="pstep" href="#talk"><span class="pn">03</span><svg class="pfig" viewBox="0 0 240 120" aria-hidden="true"><rect x="70" y="8" width="100" height="106" rx="8" fill="#fff" stroke="#C9CED6" stroke-width="1.5"/><rect x="82" y="22" width="56" height="7" rx="3" fill="#1B2A44"/><rect x="82" y="36" width="76" height="5" rx="2.5" fill="#E3E6EA"/><rect x="82" y="46" width="66" height="5" rx="2.5" fill="#E3E6EA"/><rect x="82" y="62" width="26" height="10" rx="5" fill="#F8CFC2"/><rect x="112" y="62" width="26" height="10" rx="5" fill="#D6EDEF"/><rect x="82" y="80" width="76" height="5" rx="2.5" fill="#E3E6EA"/><rect x="82" y="90" width="58" height="5" rx="2.5" fill="#E3E6EA"/><circle cx="182" cy="98" r="16" fill="#E98973"/><path d="M175 98h14M184 93l5 5-5 5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h3>Talk it through</h3><p>We look deeper with you, then write a readout of what we found, set against your intake.</p><span class="pgo">Let’s talk →</span></a>
     </div>
+    <div class="indep"><div><p class="eyebrow2" style="margin:0 0 6px">Your choice</p><h3>Explore independently. Connect when you need us.</h3><p>You don’t need to work with us to use Next Pattern Intelligence. If you’d like another perspective on your challenge, or help working out your next steps, you can request a conversation with our team at Next Pattern Intel.</p><p class="small"><b>We’ll only contact you about what you’ve shared if you ask us to.</b></p></div><a class="btn solid" href="#talk">Request a conversation</a></div>
   </div></div>
 </section>
 
@@ -329,6 +365,12 @@ grid-template-areas:"sig sig str str id id ops ops val val" "sig sig tac tac id 
     <div class="pi-demo" aria-hidden="true"><div class="note c1">What slows your team down most?</div><div class="note c3">Too many handoffs</div><div class="note c2">Decisions wait on the top</div><div class="note c4">Old systems that do not talk to each other</div><div class="note c5">No time to plan ahead</div></div>
   </div></div>
   <div class="band" id="pidoors" style="padding-top:0"><div class="wrap"><div id="piDoors"></div></div></div>
+  <div class="band csig"><div class="wrap">
+    <div><p class="eyebrow2">Community Signals</p><h2>One question. <span class="pk">Many perspectives.</span></h2></div>
+    <div><p>We bring people together around questions that matter. Through shared perspectives, live conversations and collective reflection, we explore what is changing, what challenges are emerging and what we can learn from one another.</p>
+    <p>Our intention is not simply to collect information, but to return what we learn to the community through insights, tools and future conversations.</p>
+    <p class="small">Each Community Signal has its own link and QR code for events in the room or online. Notes are checked by a host before they show, names are never shown, and private sessions stay with the people in them.</p></div>
+  </div></div>
   <div class="band" style="background:var(--paper);border-block:1px solid var(--line)"><div class="wrap">
     <h2 style="font-size:30px">How it works</h2>
     <div class="lyr pisteps">
@@ -367,12 +409,19 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
 <section id="v-about" class="view" hidden><div class="band"><div class="wrap about">
   <p class="eyebrow2">About</p>
   <h1>Next Pattern <span class="pk">Intelligence</span></h1>
-  <p class="lead">Free tools by Next Pattern Intel to see how your organisation really works, together, and to decide what to do next.</p>
+  <p class="lead">A space to explore challenges, share perspectives and put practical thinking to work. Built by Next Pattern Intel, free to use.</p>
   <p class="ahonest"><b>An intake, not an assessment.</b> The intake gives a first, indicative read of where the gaps may be, based on the way Next Pattern Intel looks at organisations. The full, detailed assessment is something we do with you: conversations across the three layers, your own data and a session with your team.</p>
   <div class="about-grid">
-    <div class="panel"><h2>What it is</h2><p>Next Pattern Intelligence is the toolkit of Next Pattern Intel. The tools we use in our own work with leaders and teams, made simple enough to use on your own: an intake, canvases and live sticky-note walls.</p></div>
-    <div class="panel"><h2>By Next Pattern Intel</h2><p>It isn’t a separate company. It is built and run by Next Pattern Intel, by the same people and on the same thinking. When you want help going further, you talk to us directly.</p></div>
+    <div class="panel"><h2>What it is</h2><p>The tools, canvases and questions we use in our own work with leaders and teams, made simple enough to use on your own: an intake, canvases and live sticky-note walls.</p></div>
+    <div class="panel"><h2>Explore independently</h2><p>You don’t need to engage our advisory services to use it. If you’d like another perspective, or support deciding your next steps, you can request a conversation with our team at Next Pattern Intel. Connect when you need us.</p></div>
     <div class="panel"><h2>Your information</h2><p>Use the tools without identifying yourself: your intake stays in your browser unless you choose to share it. We’ll only contact you if you ask us to. <a href="#privacy">How we handle your information</a></p></div>
+  </div>
+  <div class="whyb">
+    <div><p class="eyebrow2">Why we built it</p><h2>Why we built Next Pattern <span class="pk">Intelligence</span></h2>
+      <p class="whyq">Next Pattern Intel remains our professional advisory practice. Next Pattern Intelligence is where we explore, learn and make our thinking accessible.</p></div>
+    <div><p>We believe better understanding comes from listening, exploring and learning together.</p>
+      <p>We created Next Pattern Intelligence to make the way we work more accessible. It lets people explore our tools, reflect on their challenges and contribute perspectives that help us better understand the environments organisations work in.</p>
+      <p>What we learn helps us improve our thinking, develop better tools and share meaningful insights with the wider community. Together, the two let us keep improving how we understand challenges and help organisations move forward.</p></div>
   </div>
   <h2 style="margin-top:34px">The tools</h2>
   <ul class="about-list"><li><b>Next Pattern <span class="pk">Intake</span>.</b> A starting read of where strategy, tactics and operations line up, whether the effort becomes value, and how ready you are for what’s next. Indicative, until a deeper look confirms it.</li><li><b>Next Pattern <span class="pk">Canvas</span>.</b> Structured walls, to map what’s true in one place.</li><li><b>Next Pattern <span class="pk">Sticky</span>.</b> A live wall for sessions: everyone posts from their phone and the room sees the pattern.</li></ul>
@@ -394,7 +443,7 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
     <p>Only the two hosts at Next Pattern Intel, Valentin and Oksana, in Next Pattern Studio. We don’t sell or share your information.</p>
     <p><b>AI.</b> When we use AI to help prepare or draft, it sees answers, scores and notes. It never sees names, email addresses, organisation names or cities: these are left out before anything reaches it.</p></div>
   <div class="panel"><h2>Sticky walls and canvases</h2>
-    <p>Practice canvases stay in your own browser. Names are never shown on public walls and are never sent to AI. Notes on public walls are checked by a host before they show. Session walls are kept for 30 days unless the host chooses otherwise.</p></div>
+    <p>Practice canvases stay in your own browser. Names are never shown on public walls and are never sent to AI. Notes on public walls are checked by a host before they show. Session walls close after 30 days and are deleted 30 days later, unless the host keeps them; hosts can also clear or delete a wall at any time.</p></div>
   <div class="panel"><h2>Backups and your choices</h2>
     <p>Our host keeps daily backups for a limited time, so deleted information disappears from backups once they roll over. To see, correct or delete what we hold about you, write to <a href="mailto:hello@nextpatternintelligence.com">hello@nextpatternintelligence.com</a>. We’ll reply within two business days.</p></div>
 </div></div></section>
@@ -403,26 +452,26 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/chrome.js?v=20261208a"></script>
-<script src="config.js?v=20261208a"></script>
-<script src="assets/qrcode.js?v=20261208a"></script>
-<script src="assets/templates.js?v=20261208a"></script>
-<script src="assets/sticky.js?v=20261208a"></script>
-<script src="assets/board.js?v=20261208a"></script>
-<script src="assets/marks.js?v=20261208a"></script>
-<script src="assets/store.js?v=20261208a"></script>
-<script src="assets/postit.js?v=20261208a"></script>
-<script src="assets/rubric.js?v=20261208a"></script>
-<script src="assets/assess.js?v=20261208a"></script>
-<script src="assets/cases.js?v=20261208a"></script>
-<script src="assets/print.js?v=20261208a"></script>
-<script src="assets/talk.js?v=20261208a"></script>
-<script src="assets/pdf.js?v=20261208a"></script>
-<script src="assets/editor.js?v=20261208a"></script>
+<script src="assets/chrome.js?v=20261209a"></script>
+<script src="config.js?v=20261209a"></script>
+<script src="assets/qrcode.js?v=20261209a"></script>
+<script src="assets/templates.js?v=20261209a"></script>
+<script src="assets/sticky.js?v=20261209a"></script>
+<script src="assets/board.js?v=20261209a"></script>
+<script src="assets/marks.js?v=20261209a"></script>
+<script src="assets/store.js?v=20261209a"></script>
+<script src="assets/postit.js?v=20261209a"></script>
+<script src="assets/rubric.js?v=20261209a"></script>
+<script src="assets/assess.js?v=20261209a"></script>
+<script src="assets/cases.js?v=20261209a"></script>
+<script src="assets/print.js?v=20261209a"></script>
+<script src="assets/talk.js?v=20261209a"></script>
+<script src="assets/pdf.js?v=20261209a"></script>
+<script src="assets/editor.js?v=20261209a"></script>
 <footer class="sfoot" id="sfoot"><div class="wrap">
   <div class="sfcta" id="sfcta"><h2 id="sfHead">Let’s look at your organisation together.</h2>
     <div class="sfgo"><a class="sfbtn" href="#talk" id="sfBtn">Talk to us</a><p>or write to <a href="mailto:hello@nextpatternintelligence.com">hello@nextpatternintelligence.com</a></p></div></div>
-  <p class="sfpos">Next Pattern Intelligence is the free toolkit of Next Pattern Intel. For our consulting work and general enquiries, visit <a href="https://www.nextpatternintel.com/">nextpatternintel.com</a>.</p>
+  <p class="sfpos">Next Pattern Intel is our professional advisory practice. Next Pattern Intelligence is where we explore, learn and make our thinking accessible: free to use, and we’ll only contact you if you ask us to. For our advisory work and general enquiries, visit <a href="https://www.nextpatternintel.com/">nextpatternintel.com</a>.</p>
   <div class="sfrow"><span class="sfb">Next Pattern Intelligence <small>by Next Pattern Intel</small></span><nav aria-label="Footer"><a href="https://www.nextpatternintel.com/">nextpatternintel.com</a><a href="#privacy">Privacy</a><a href="#studio">Host sign-in</a></nav><span>© 2026 Next Pattern Intel</span></div>
 </div></footer>
 
@@ -498,15 +547,17 @@ const SKEY='npi-studio-in';const sIn=v=>{try{if(v===undefined)return sessionStor
 async function renderStudio(){const w=$('studioWrap'),PI=window.PostIt;w.innerHTML='<p class="small">Opening Next Pattern Studio…</p>';await PI.ready;const caps=PI.mainCaps||PI.caps,api=PI.main&&PI.main.mode==='api';
  const head=`<p class="eyebrow2">For Next Pattern Intel hosts</p><h1>Next Pattern <span class="pk">Studio</span></h1><p>Intakes, canvases, Sticky walls and case files.</p>`;
  if(!caps.host){w.innerHTML=`<div class="panel slogin">${head}${api?`<form id="lf" class="fld" style="gap:8px"><label for="lu">Username or email</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button class="btn solid" style="margin-top:10px">Sign in</button></form>`:'<p class="small">Hosts only. In this preview, the Studio opens for the owner and editors of this page. On the live site, Valentin and Oksana sign in with a username and password.</p>'}<p class="small" style="margin:14px 0 0"><a href="#home" style="color:var(--navy)">← Back to the tools</a></p></div>`;
-  const lf=$('lf');if(lf)lf.onsubmit=async e=>{e.preventDefault();try{await PI.login($('lu').value,$('pw').value);renderStudio()}catch(err){alertBox(err.message||'Sign-in failed')}};return}
+  const lf=$('lf');if(lf)lf.onsubmit=async e=>{e.preventDefault();try{await PI.login($('lu').value,$('pw').value);renderStudio();signLabel()}catch(err){alertBox(err.message||'Sign-in failed')}};return}
  if(!api&&!sIn()){w.innerHTML=`<div class="panel slogin">${head}<p class="small" style="margin:0 0 12px">${caps.hostName?'You’re signed in to claude.ai as <b>'+esc(caps.hostName)+'</b>, an editor of this page.':'You can edit this page, so you can host.'} On the live site, hosts sign in here with a username and password.</p><button class="btn solid" id="sGo" type="button" style="width:100%">Enter the Studio</button><p class="small" style="margin:14px 0 0"><a href="#home" style="color:var(--navy)">← Back to the tools</a></p></div>`;
-  $('sGo').onclick=()=>{sIn(true);renderStudio()};return}
+  $('sGo').onclick=()=>{sIn(true);renderStudio();signLabel()};return}
  w.innerHTML=`<div class="rhead shead" style="margin-bottom:8px"><div><p class="eyebrow2" style="margin:0 0 4px">For Next Pattern Intel hosts</p><h1>Next Pattern <span class="pk">Studio</span></h1><p class="small" style="margin:4px 0 0">${caps.hostName?'Signed in as '+esc(caps.hostName):'Host access'}</p></div><button class="btn quiet" id="out" type="button">Sign out</button></div>
  <div class="stabs" role="tablist"><button role="tab" data-t="intakes" aria-selected="${stab==='intakes'}">Intakes</button><button role="tab" data-t="engagements" aria-selected="${stab==='engagements'}">Engagements</button><button role="tab" data-t="canvases" aria-selected="${stab==='canvases'}">Canvases</button><button role="tab" data-t="walls" aria-selected="${stab==='walls'}">Sticky walls</button><button role="tab" data-t="cases" class="stcase" aria-selected="${stab==='cases'}">Case files</button></div>${stab==='canvases'?'<div id="stabBody"></div><div class="panel" id="cvEd" style="margin-top:18px"></div>':'<div id="stabBody"></div>'}`;
  w.querySelectorAll('.stabs button').forEach(b=>b.onclick=()=>{stab=b.dataset.t;NPICases.home();renderStudio()});
- $('out').onclick=async()=>{sIn(false);if(api)await PI.logout();location.hash='home'};
+ $('out').onclick=async()=>{sIn(false);if(api){await PI.logout();if(PI.mainCaps)PI.mainCaps.host=false;if(PI.caps)PI.caps.host=false}location.hash='home';signLabel()};
  if(stab==='walls')PI.show($('stabBody'),'host');else if(stab==='canvases'){PI.show($('stabBody'),'host-canvases');NPIEditor.mount($('cvEd'),PI.main)}else{PI.stop();NPICases.studio($('stabBody'),stab)}}
 window.NPIStudioTab=t=>{stab=t;renderStudio()};
+// the header's Sign in button reads "Studio" for a signed-in host
+async function signLabel(){try{const PI=window.PostIt;if(!PI)return;await PI.ready;const caps=PI.mainCaps||PI.caps||{},api=PI.main&&PI.main.mode==='api';const inn=!!caps.host&&(api||sIn());document.querySelectorAll('[data-sign]').forEach(a=>{a.textContent=inn?'Studio':'Sign in';a.classList.toggle('in',inn)})}catch(e){}}
 function alertBox(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200)}
 
 const VIEWS=['home','assess','results','canvas','postit','pi','about','talk','studio','privacy'];
@@ -528,7 +579,7 @@ async function route(){let v=location.hash.slice(1);const tools=v==='tools';if(t
  if(show==='postit'){await PostIt.ready;PostIt.show($('piDoors'),'doors');if(location.hash==='#pidoors')$('pidoors').scrollIntoView();else window.scrollTo(0,0);return}
  if(show==='results')NPIAssess.results($('resWrap'));if(show==='assess')NPIAssess.form($('assessWrap'));if(show==='studio')renderStudio();if(show==='home')NPIAssess.hero($('heroFig'));if(show==='canvas')canvasPage(cTid);if(show==='talk')NPITalk.render($('talkWrap'));
  if(tools)$('tools').scrollIntoView();else window.scrollTo(0,0)}
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);route();signLabel();
 }
 </script>
 </body>

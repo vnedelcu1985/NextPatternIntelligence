@@ -172,6 +172,20 @@ function clean_readout($d, ?array $noteIds = null): ?array {
     'at' => is_string($d['at'] ?? null) ? mb_substr($d['at'], 0, 30) : gmdate('c'), 'by' => ($d['by'] ?? '') === 'ai' ? 'ai' : 'host', 'edited' => !empty($d['edited'])];
 }
 // Intakes outside a case file: after 30 days, anonymise (if the person agreed) or delete. Also runs from cleanup.php.
+// Clear a wall (its notes, positions, markings and AI results go; the question, code and settings stay), or delete it entirely.
+function wipe_wall(string $id, bool $delete): void {
+  foreach (['postit_positions', 'postit_marks', 'postit_ai_runs', 'postit_notes'] as $t) db()->prepare("DELETE FROM $t WHERE canvas_id = ?")->execute([$id]);
+  if (!$delete) return;
+  $st = db()->prepare('SELECT id, walls_json FROM case_files WHERE JSON_CONTAINS(walls_json, ?)'); $st->execute([json_encode($id)]);
+  foreach ($st->fetchAll() as $r) db()->prepare('UPDATE case_files SET walls_json = ? WHERE id = ?')->execute([jenc(array_values(array_filter(jdec($r['walls_json'], []), fn($w) => (string)$w !== $id))), $r['id']]);
+  db()->prepare('DELETE FROM postit_canvases WHERE id = ?')->execute([$id]);
+}
+// Walls that ended (not kept by a host) are deleted 30 days after they end.
+function cleanup_walls(): void {
+  $st = db()->prepare("SELECT id FROM postit_canvases WHERE JSON_UNQUOTE(JSON_EXTRACT(settings_json, '$.expiresAt')) IS NOT NULL AND JSON_TYPE(JSON_EXTRACT(settings_json, '$.expiresAt')) = 'STRING' AND JSON_UNQUOTE(JSON_EXTRACT(settings_json, '$.expiresAt')) < ?");
+  $st->execute([gmdate('Y-m-d\TH:i:s\Z', time() - 30 * 86400)]);
+  foreach ($st->fetchAll() as $r) wipe_wall($r['id'], true);
+}
 function cleanup_intakes(): void {
   $now = utc();
   db()->prepare("UPDATE intakes SET profile_json = JSON_SET(profile_json, '$.name', '', '$.city', ''), person_name = '', email = '', token = NULL, anonymised = 1 WHERE case_id IS NULL AND keep_copy = 1 AND anonymised = 0 AND expires_at < ?")->execute([$now]);
@@ -182,6 +196,7 @@ function cleanup_intakes(): void {
   db()->prepare("DELETE FROM engagements WHERE status = 'closed' AND closed_at < ?")->execute([utc(-182 * 86400)]);
   db()->prepare('DELETE FROM rate_events WHERE created_at < ?')->execute([utc(-86400)]);
   db()->prepare('DELETE FROM intake_stats WHERE day < ?')->execute([gmdate('Y-m-d', time() - 60 * 86400)]);
+  cleanup_walls();
 }
 // Gemini, JSON in and out. The key stays on the server.
 function gemini_json(string $input) {

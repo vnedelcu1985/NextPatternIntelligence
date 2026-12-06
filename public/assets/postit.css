@@ -215,3 +215,10 @@ body>.cpanel{position:fixed;z-index:200}
 .wrow{display:grid;gap:3px;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--tile);cursor:pointer;font:inherit;color:var(--body)}
 .wrow b{color:var(--ink);font-size:15px;line-height:1.3}.wrow span{font-size:13px;color:var(--soft)}
 .wrow:hover{border-color:#B9C3CF}.wrow.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:#F4F7FA}
+/* clear or delete a wall */
+.wdanger{margin-top:18px}
+.wdrow{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}
+.wdrow>div{flex:1 1 320px;display:grid;gap:3px}.wdrow b{color:var(--ink)}.wdrow span{font-size:14px;color:var(--soft)}
+.btn.wdel{background:transparent;border-color:#C2412D;color:#A3341F}
+.btn.wdel:hover{background:#FBEAE6}
+.host .wdanger .wdrow .btn.armed{background:#C2412D;border-color:#C2412D;color:#fff}

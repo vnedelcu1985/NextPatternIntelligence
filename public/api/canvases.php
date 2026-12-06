@@ -4,7 +4,8 @@
 // GET ?code=     find a wall by its short code -> {id}
 // GET ?public=1  public walls (anyone)
 // POST {question,label}            create (hosts)
-// PATCH ?id= {settings to change}  update (hosts)
+// PATCH ?id= {settings to change}  update (hosts); {clear:true} removes every note, position, marking and AI result
+// DELETE ?id=                      delete the wall and everything on it, and take it out of case files (hosts)
 require __DIR__ . '/lib.php';
 $m = $_SERVER['REQUEST_METHOD']; $id = isset($_GET['id']) ? str($_GET['id'], 24) : '';
 
@@ -18,7 +19,7 @@ if ($m === 'GET' && isset($_GET['public'])) {
 }
 if ($m === 'GET' && $id) { $c = load_canvas($id); if (!$c) fail('Canvas not found', 404); if (!is_host()) unset($c['hidden'], $c['layout']); out(['canvas' => $c]); }
 if ($m === 'GET') {
-  require_host();
+  require_host(); cleanup_walls();
   $rows = db()->query('SELECT id FROM postit_canvases ORDER BY created_at DESC LIMIT 300')->fetchAll();
   out(['canvases' => array_map(fn($r) => load_canvas($r['id']), $rows)]);
 }
@@ -33,6 +34,11 @@ if ($m === 'POST') {
 if ($m === 'PATCH' && $id) {
   require_host(); $c = load_canvas($id); if (!$c) fail('Canvas not found', 404);
   if (array_key_exists('code', body()) && empty($c['code'])) db()->prepare('UPDATE postit_canvases SET code = ? WHERE id = ?')->execute([new_code(), $id]);   // walls from before short codes
+  if (!empty(body()['clear'])) {
+    wipe_wall($id, false);
+    $c = array_merge($c, ['themes' => null, 'summary' => null, 'hidden' => [], 'layout' => new stdClass(), 'mode' => 'free', 'showTakeaways' => false, 'step' => 0]);
+    save_settings($id, $c); out(['ok' => true]);
+  }
   foreach (body() as $k => $v) {
     switch ($k) {
       case 'open': case 'showTakeaways': case 'allowMove': case 'marking': $c[$k] = (bool)$v; break;
@@ -46,5 +52,9 @@ if ($m === 'PATCH' && $id) {
     }
   }
   save_settings($id, $c); out(['ok' => true]);
+}
+if ($m === 'DELETE' && $id) {
+  require_host(); if (!load_canvas($id)) fail('Canvas not found', 404);
+  wipe_wall($id, true); out(['ok' => true]);
 }
 fail('Method not allowed', 405);

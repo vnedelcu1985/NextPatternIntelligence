@@ -25,7 +25,7 @@
   // the site's router calls this to mark the current page in both menus
   window.NPIChrome = {
     setCurrent: function (v) {
-      document.querySelectorAll('.ab-tab[data-v], .ab-mtab[data-v]').forEach(function (a) {
+      document.querySelectorAll('.ab-tab[data-v], .ab-mtab[data-v], .ab-signin[data-v]').forEach(function (a) {
         if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
       setMenu(false);
