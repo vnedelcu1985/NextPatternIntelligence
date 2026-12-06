@@ -1,4 +1,4 @@
-/* Next Pattern Sticky · module inside the Next Pattern Intelligence site
+/* Next Pattern Sense · module inside the Next Pattern Intelligence site
    The site's router calls PostIt.show(element, route): 'host' (inside the Studio) · 'join-<id>' (phones) · 'wall-<id>' (big screen) · 'view-<id>' (public page).
    In the interface each question is a "wall"; in the code and database it is still a "canvas".
    One canvas = one question. Names show only on private canvases; public canvases never show names. */
@@ -11,7 +11,7 @@ let app=null,embedded=true;let store=null,caps={},unsubs=[],timers=[];
 const stop=()=>{unsubs.forEach(u=>{try{u&&u()}catch(e){}});unsubs=[];timers.forEach(clearInterval);timers=[]};
 const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2000)};
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem('npi-'+k);localStorage.setItem('npi-'+k,v)}catch(e){return null}};
-const brand=`<a class="brand" href="#home"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#FBFBFA" stroke="#E3E6EA" stroke-width="2"/><path fill="#454545" d="M10.5 45V19h4.9l8.7 14.5V19h4.6v26h-4.8L15.1 30.3V45h-4.6z"/><path fill="#E98973" d="M31.4 45V19h8.7c4.8 0 7.9 3 7.9 7.6c0 4.5-3.1 7.6-7.9 7.6h-4V45h-4.7zm4.7-15h3.7c2.2 0 3.6-1.3 3.6-3.4c0-2.1-1.4-3.4-3.6-3.4h-3.7V30z"/><path fill="#658EA9" d="M50 45V19h4.8v26H50z"/></svg><span>Next Pattern <span class="pk">Sticky</span><small>Next Pattern Intelligence</small></span></a>`;
+const brand=`<a class="brand" href="#home"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#FBFBFA" stroke="#E3E6EA" stroke-width="2"/><path fill="#454545" d="M10.5 45V19h4.9l8.7 14.5V19h4.6v26h-4.8L15.1 30.3V45h-4.6z"/><path fill="#E98973" d="M31.4 45V19h8.7c4.8 0 7.9 3 7.9 7.6c0 4.5-3.1 7.6-7.9 7.6h-4V45h-4.7zm4.7-15h3.7c2.2 0 3.6-1.3 3.6-3.4c0-2.1-1.4-3.4-3.6-3.4h-3.7V30z"/><path fill="#658EA9" d="M50 45V19h4.8v26H50z"/></svg><span>Next Pattern <span class="pk">Sense</span><small>Next Pattern Intelligence</small></span></a>`;
 const base=()=>(CFG.publicUrl||location.href.split('#')[0]);
 const link=(kind,id)=>base()+'#'+kind+'-'+id;
 // moderation: notes posted to a checked wall wait for a host; the person who posted sees theirs, marked as waiting
@@ -50,7 +50,7 @@ const tplOf=c=>NPITemplates.get(c&&c.template);
 const stepOf=c=>{const T=tplOf(c);if(T.mode!=='steps'||!T.steps)return null;const i=Math.max(0,Math.min(T.steps.length-1,c.step||0));return {i,n:T.steps.length,z:T.zones.find(z=>z.k===T.steps[i])}};
 function compOpts(c){const T=tplOf(c),st=stepOf(c),anon={anonymousOnly:!!caps.practice};
  if(st)return {...anon,eyebrow:`Step ${st.i+1} of ${st.n}`,question:st.z.q,sub:c.question,live:isOpen(c)?'open':'closed',zones:null,fixedZone:true,zone:st.z.k,zoneName:st.z.n,legend:T.legend||null,namesShown:showNames(c)};
- return {...anon,eyebrow:c.label||(T.zones?T.name:'Next Pattern Sticky'),question:c.question,sub:T.zones?'':'One idea per note, as many as you like.',live:isOpen(c)?'open':'closed',
+ return {...anon,eyebrow:c.label||(T.zones?T.name:'Next Pattern Sense'),question:c.question,sub:T.zones?'':'One idea per note, as many as you like.',live:isOpen(c)?'open':'closed',
   zones:T.zones?T.zones.map(({k,n,q})=>({k,n,q})):null,fixedZone:false,legend:T.legend||null,namesShown:showNames(c)}}
 const postTo=(id,spot)=>async p=>{const wait=moderated(CUR[id])&&!caps.host;const key=await store.addNote(id,{text:p.text,name:p.name,colour:p.colour,zone:p.zone||null,pending:wait});
  if(wait)setTimeout(()=>toast('Sent. It shows on the wall once a host approves it.'),400);
@@ -169,7 +169,7 @@ function wall(id){
 /* =============== PUBLIC VIEW (never names): anyone with the page can read it and, while posting is open, add a note.
    On a checked wall (public walls by default) new notes wait for a host before anyone else sees them. =============== */
 function view(id){let c=null,notes=[],VP=null;
- app.innerHTML=`<div id="vnote"></div><div class="pview"><a class="btn quiet" href="#postit" id="vback">← Next Pattern Sticky</a><div id="vhead"></div><div id="vbody"></div></div>`;
+ app.innerHTML=`<div id="vnote"></div><div class="pview"><a class="btn quiet" href="#postit" id="vback">← Next Pattern Sense</a><div id="vhead"></div><div id="vbody"></div></div>`;
  const spot={xy:null};
  const paint=()=>{if(!c){app.querySelector('.pview').innerHTML='<p class="small" style="padding:40px 0">This wall was not found.</p>';return}
   // private walls: the page works for anyone who has its long link (like the join link); names are never shown here
@@ -223,10 +223,10 @@ function host(kind){kind=kind||'walls';const canv=kind==='canvases',ofKind=x=>ca
   const named=[...people.values()].filter(p=>p.names.size),anon=people.size-named.length,th=c.themes,sm=c.summary,newSince=r=>r?vis.length-r.count:0;
   P.innerHTML=`<div class="panel" style="margin-bottom:18px">${c.label?`<p class="small" style="margin:0 0 4px">${esc(c.label)}</p>`:''}<h2 style="font-size:28px">${esc(c.question)}</h2>
    <p style="margin:8px 0 0">${statusPill(c)}</p>
-   <div class="switches">${sw('hOpen',c.open,'Posting open',c.open?'People can add notes now':'Nobody can add notes')}${sw('hVis',c.visibility==='public','Public',c.visibility==='public'?'A Community Signal: listed on Next Pattern Sticky for anyone to answer. Names are never shown.':'Only people with the code or link can join. Names show.')}${sw('hMove',c.allowMove!==false,'People can move notes',c.allowMove!==false?'Anyone can drag notes on the wall':'Only hosts move notes')}${sw('hMod',moderated(c),'Check notes before they show',moderated(c)?'New notes wait for a host to approve them':'Notes show as soon as they are posted')}${c.visibility!=='public'?sw('hMark',!!c.marking,'People can mark up the board',c.marking?'Anyone in the session can draw, type and add arrows':'Only hosts draw, type and add arrows'):''}${sw('hKeep',!c.expiresAt,'No expiry',c.expiresAt?(isEnded(c)?'Ended on ':'Ends on ')+new Date(c.expiresAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'Kept until you delete it')}</div>
+   <div class="switches">${sw('hOpen',c.open,'Posting open',c.open?'People can add notes now':'Nobody can add notes')}${sw('hVis',c.visibility==='public','Public',c.visibility==='public'?'A Community Signal: listed on Next Pattern Sense for anyone to answer. Names are never shown.':'Only people with the code or link can join. Names show.')}${sw('hMove',c.allowMove!==false,'People can move notes',c.allowMove!==false?'Anyone can drag notes on the wall':'Only hosts move notes')}${sw('hMod',moderated(c),'Check notes before they show',moderated(c)?'New notes wait for a host to approve them':'Notes show as soon as they are posted')}${c.visibility!=='public'?sw('hMark',!!c.marking,'People can mark up the board',c.marking?'Anyone in the session can draw, type and add arrows':'Only hosts draw, type and add arrows'):''}${sw('hKeep',!c.expiresAt,'No expiry',c.expiresAt?(isEnded(c)?'Ended on ':'Ends on ')+new Date(c.expiresAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'Kept until you delete it')}</div>
    <p class="small" style="margin:10px 0 0">Canvas: <b>${esc(tplOf(c).name)}</b></p>
    ${stepOf(c)?(st=>`<div class="stepbar"><div><span class="small">Step ${st.i+1} of ${st.n}</span><b>${esc(st.z.n)}</b><span>${esc(st.z.q)}</span></div><button class="btn quiet" id="hPrev" ${st.i===0?'disabled':''}>‹ Previous</button><button class="btn solid" id="hNext" ${st.i===st.n-1?'disabled':''}>Next step ›</button></div>`)(stepOf(c)):''}</div>
-  <div class="grid2"><div class="panel"><h3>Share</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="qrw">${qrSVG(link('join',c.id))}</div><div style="flex:1 1 180px"><p class="small" style="margin:0 0 6px">Phones scan the QR code. People at a computer go to Next Pattern Sticky and type the code:</p><p class="bigcode">${esc(c.code||'')}</p><p class="small" style="margin:0">${c.visibility==='public'?'Public: also listed under Community Signals.':'Private: only people with the code or link can join.'}</p></div></div>
+  <div class="grid2"><div class="panel"><h3>Share</h3><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="qrw">${qrSVG(link('join',c.id))}</div><div style="flex:1 1 180px"><p class="small" style="margin:0 0 6px">Phones scan the QR code. People at a computer go to Next Pattern Sense and type the code:</p><p class="bigcode">${esc(c.code||'')}</p><p class="small" style="margin:0">${c.visibility==='public'?'Public: also listed under Community Signals.':'Private: only people with the code or link can join.'}</p></div></div>
    <div class="links"><div class="link"><b>Join link</b><button class="btn quiet" data-copy="${esc(link('join',c.id))}">Copy</button><a class="btn quiet" href="#join-${esc(c.id)}" target="_blank" rel="noopener">Open</a><code>${esc(link('join',c.id))}</code></div>
    <div class="link"><b>Wall</b><a class="btn solid" href="#wall-${esc(c.id)}" target="_blank" rel="noopener">Open full-screen wall</a><code>${esc(link('wall',c.id))}</code></div>
    <div class="link"><b>${c.visibility==='public'?'Public page':'Shareable page'}</b><button class="btn quiet" data-copy="${esc(link('view',c.id))}">Copy</button><a class="btn quiet" href="#view-${esc(c.id)}" target="_blank" rel="noopener">Open</a><code>${esc(link('view',c.id))}</code></div><p class="small" style="margin:0">${c.visibility==='public'?'Also listed under Community Signals.':'Not listed anywhere: only people with the link can open it.'} Names are never shown on this page.</p></div></div>
@@ -278,7 +278,7 @@ function host(kind){kind=kind||'walls';const canv=kind==='canvases',ofKind=x=>ca
 
 
 
-/* =============== DOORS on the Next Pattern Sticky page: join by code, public walls, host sign-in =============== */
+/* =============== DOORS on the Next Pattern Sense page: join by code, public walls, host sign-in =============== */
 function doors(){app.innerHTML=`<div class="doors">
  <div class="panel"><h3>Join a session</h3><p>Type the code shown under the QR code in the room.</p><form id="dj" class="joincode"><input id="dcode" placeholder="NPI-4821" aria-label="Session code" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="btn solid">Join</button></form><p class="small" id="derr" role="alert"></p></div>
  <div class="panel"><h3>Community Signals</h3><p>Public questions anyone can answer. Notes are checked before they show, and names are never shown.</p><div id="dpub" class="publist"><p class="small">Loading…</p></div></div>
@@ -292,7 +292,7 @@ function doors(){app.innerHTML=`<div class="doors">
 const ready=(async()=>{store=mainStore=await NPIStore.open();caps=mainCaps=await store.init();if(window.NPITemplates&&NPITemplates.load)await NPITemplates.load(store);return caps})();
 const isBare=h=>h.startsWith('wall-')||((h.startsWith('join-')||h.startsWith('try-'))&&!WIDE.matches);
 /* practice canvases (Canvas page): the same three views, kept in this browser only */
-let BACK={href:'#postit',label:'Next Pattern Sticky'},mainStore=null,mainCaps=null,pStore=null,curRoute='';
+let BACK={href:'#postit',label:'Next Pattern Sense'},mainStore=null,mainCaps=null,pStore=null,curRoute='';
 const practiceStore=()=>pStore||(pStore=NPIStore.practice());
 async function practiceWall(tid){const ps=practiceStore(),T=NPITemplates.get(tid);let ids={};try{ids=JSON.parse(pref('practice-ids')||'{}')}catch(e){}
  if(!ids[tid]){ids[tid]=await ps.createCanvas(T.name,'Practice canvas · stays in this browser',tid,{keep:true});pref('practice-ids',JSON.stringify(ids))}return ids[tid]}
@@ -302,7 +302,7 @@ window.PostIt={ready,isBare,practiceStore,practiceWall,
  async login(u,p){store=mainStore;await store.login(u,p);caps=mainCaps=await store.init();return caps},
  async logout(){store=mainStore;if(store.logout)await store.logout();caps=mainCaps=await store.init();return caps},
  show(el,h){stop();app=el;curRoute=h;document.documentElement.style.removeProperty('--ts');
-  if(mainStore){store=mainStore;caps=mainCaps}BACK={href:'#postit',label:'Next Pattern Sticky'};
+  if(mainStore){store=mainStore;caps=mainCaps}BACK={href:'#postit',label:'Next Pattern Sense'};
   document.body.classList.toggle('bare',isBare(h));
   if(h.startsWith('try-'))return practice(h.slice(4));
   if(store.mode==='artifact'&&!caps.signedIn){msg('Sign in to claude.ai to use this preview');return}

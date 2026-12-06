@@ -1,5 +1,5 @@
 /* Next Pattern Intelligence · shared board.
-   One board for every tool: Sticky walls (blank or with a template) and the Next Pattern Canvas.
+   One board for every tool: Sense walls (blank or with a template) and the Next Pattern Canvas.
    The board grows with the number of notes; people zoom (buttons, pinch, Ctrl + scroll), pan (drag empty space)
    and press "Fit all". Notes are positioned in board units (a note is 184 x 128 units).
 

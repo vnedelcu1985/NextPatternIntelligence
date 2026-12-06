@@ -1,4 +1,4 @@
-/* Next Pattern Sticky · data layer
+/* Next Pattern Sense · data layer
    One interface, three back ends. The screens only ever call these methods.
      ApiStore      production: PHP API + MySQL on SiteGround (config.js sets NPI_CONFIG.api)
      ArtifactStore live preview on claude.ai (shared db + Claude for the AI)

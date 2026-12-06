@@ -1,6 +1,6 @@
 /* Next Pattern Intelligence · shared sticky and posting form.
    One place for the sticky look, colours, text size, "Posting as" name and the Post button.
-   Used by Next Pattern Sticky (phones, desktop panel) and the Next Pattern Canvas.
+   Used by Next Pattern Sense (phones, desktop panel) and the Next Pattern Canvas.
 
    NPISticky.composer(el, options)  -> form drawn inside el (phone: full screen)
    NPISticky.panel(container, options) -> form in a panel that slides in from the right
