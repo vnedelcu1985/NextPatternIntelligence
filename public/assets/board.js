@@ -17,6 +17,7 @@
 */
 (function () {
   const NW = 184, NH = 128, CW = 230, CH = 172;
+  const MAXB = 12000;   // the largest a blank wall grows to, in board units
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   const rnd = (k, salt) => hash(k + '|' + salt);
@@ -102,7 +103,13 @@
         // the board-wide "+" is meaningless with zones; zones without notes on a blank area: nothing
         notes.forEach(n => { const L = M[n.key]; if (!T.themed && !themeIdx && L && L.x != null) pos[n.key] = { x: L.x, y: L.y, s: .96 + rnd(n.key, 's') * .08, r: (rnd(n.key, 'r') - .5) * 7 }; });
       } else {
-        zones = []; const g = blankSize(notes.length); W = g.w; H = g.h; drawZones({ w: W, h: H, zones: [] }, null);
+        // a blank wall has no edges people can see, so its area grows to hold every note that was moved,
+        // and it matches the shape of the screen: wherever a note is dropped on the dotted area, it stays there
+        zones = []; const g = blankSize(notes.length); let bw = g.w, bh = g.h;
+        notes.forEach(n => { const L = M[n.key]; if (L && L.x != null) { bw = Math.max(bw, L.x + NW + 40); bh = Math.max(bh, L.y + NH + 40); } });
+        const vw = view.clientWidth - inset, vh = view.clientHeight;
+        if (vw > 0 && vh > 0) { if (bw / bh < vw / vh) bw = bh * vw / vh; else bh = bw * vh / vw; }
+        W = Math.min(MAXB, Math.round(bw)); H = Math.min(MAXB, Math.round(bh)); drawZones({ w: W, h: H, zones: [] }, null);
         const cap = g.cols * g.rows, order = [...Array(cap).keys()].sort((p, q) => rnd(data.seed || 'w', p) - rnd(data.seed || 'w', q));
         let i = 0;
         notes.forEach(n => { const L = M[n.key], tilt = (rnd(n.key, 'r') - .5) * 9, sz = .94 + rnd(n.key, 's') * .12;
@@ -135,8 +142,9 @@
     view.addEventListener('pointerdown', e => {
       if (e.target.closest('button')) return;
       if (capture && ptrs.size === 0 && capture(e)) return;
+      if (e.isPrimary) ptrs.clear();   // a first finger down: forget any touch whose lift we missed, so it isn't mistaken for a pinch
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s }; pan = null; if (drag) { drag.el.classList.remove('drag'); drag = null; } return; }
+      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s }; pan = null; if (drag) { const d = drag; drag = null; drop(d); } return; }   // a second finger: keep the note where it is, then zoom
       const el = e.target.closest('.note');
       if (el && o.movable && o.movable() && !themed) {
         const w = toWorld(e.clientX, e.clientY);
@@ -150,7 +158,7 @@
       if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], r = view.getBoundingClientRect(); const d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt(pinch.s * d / pinch.d / s, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); return; }
       if (drag) {
         if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
-        if (!drag.moved) { drag.moved = true; try { view.setPointerCapture(drag.pid); } catch (_) {} drag.el.classList.add('drag'); drag.el.dataset.lift = '1'; drag.el.style.zIndex = ++top; }
+        if (!drag.moved) { drag.moved = true; user = true; try { view.setPointerCapture(drag.pid); } catch (_) {} drag.el.classList.add('drag'); drag.el.dataset.lift = '1'; drag.el.style.zIndex = ++top; }
         const w = toWorld(e.clientX, e.clientY); drag.el.style.left = (w.x - drag.ox) + 'px'; drag.el.style.top = (w.y - drag.oy) + 'px';
         if (pos[drag.k]) { pos[drag.k].x = w.x - drag.ox; pos[drag.k].y = w.y - drag.oy; ran(); }
         zl.querySelectorAll('.nb-zl').forEach(z => z.classList.remove('over')); return;
@@ -161,11 +169,16 @@
     const end = e => {
       ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
       view.classList.remove('panning'); pan = null;
-      if (!drag) return; const d = drag; drag = null; d.el.classList.remove('drag'); if (!d.moved) return;
-      const x = Math.max(0, Math.min(W - NW, parseFloat(d.el.style.left))), y = Math.max(0, Math.min(H - NH, parseFloat(d.el.style.top)));
+      if (!drag) return; const d = drag; drag = null; drop(d);
+    };
+    function drop(d) {
+      d.el.classList.remove('drag'); if (!d.moved) return;
+      // on a canvas the note stays inside the canvas; on a blank wall it can go anywhere to the right or below, and the wall grows
+      const mx = zones.length ? W - NW : MAXB - NW, my = zones.length ? H - NH : MAXB - NH;
+      const x = Math.max(0, Math.min(mx, parseFloat(d.el.style.left))), y = Math.max(0, Math.min(my, parseFloat(d.el.style.top)));
       const z = zones.length ? zoneAt(x + NW / 2, y + NH / 2) : null;
       pending[d.k] = { x, y, z, at: Date.now() }; o.onMove && Promise.resolve(o.onMove(d.k, Math.round(x), Math.round(y), z)).catch(() => { delete pending[d.k]; render(data); });
-    };
+    }
     view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
     view.addEventListener('dblclick', e => {
       const el = e.target.closest('.note'); if (el) { o.onOpen && o.onOpen(el.dataset.k); return; }
