@@ -164,7 +164,7 @@
       if (!drag) return; const d = drag; drag = null; d.el.classList.remove('drag'); if (!d.moved) return;
       const x = Math.max(0, Math.min(W - NW, parseFloat(d.el.style.left))), y = Math.max(0, Math.min(H - NH, parseFloat(d.el.style.top)));
       const z = zones.length ? zoneAt(x + NW / 2, y + NH / 2) : null;
-      pending[d.k] = { x, y, z }; o.onMove && Promise.resolve(o.onMove(d.k, Math.round(x), Math.round(y), z)).catch(() => { delete pending[d.k]; render(data); });
+      pending[d.k] = { x, y, z, at: Date.now() }; o.onMove && Promise.resolve(o.onMove(d.k, Math.round(x), Math.round(y), z)).catch(() => { delete pending[d.k]; render(data); });
     };
     view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
     view.addEventListener('dblclick', e => {
@@ -182,7 +182,7 @@
       const el = e.target.closest('.note'), r = view.getBoundingClientRect();
       if (el && o.movable && o.movable() && !themed) { const st = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key];
         if (st) { e.preventDefault(); const x = parseFloat(el.style.left) + st[0], y = parseFloat(el.style.top) + st[1]; el.style.left = x + 'px'; el.style.top = y + 'px';
-          const z = zones.length ? zoneAt(x + NW / 2, y + NH / 2) : null; pending[el.dataset.k] = { x, y, z }; o.onMove && o.onMove(el.dataset.k, Math.round(x), Math.round(y), z); return; } }
+          const z = zones.length ? zoneAt(x + NW / 2, y + NH / 2) : null; pending[el.dataset.k] = { x, y, z, at: Date.now() }; o.onMove && o.onMove(el.dataset.k, Math.round(x), Math.round(y), z); return; } }
       if (el && e.key === 'Enter' && o.onOpen) { e.preventDefault(); o.onOpen(el.dataset.k); return; }
       if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(1.25, r.width / 2, r.height / 2); }
       else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomAt(0.8, r.width / 2, r.height / 2); }
@@ -202,6 +202,10 @@
       setInset(px) { inset = px || 0; if (!user) fit(); },
       settle(key) { delete pending[key]; },
       clearPending() { pending = {}; },
+      // keep a moved note where it was dropped until the server's copy shows the same place
+      // (a refresh that left before the move was saved would otherwise put it back)
+      reconcile(moves) { const now = Date.now(); Object.keys(pending).forEach(k => { const p = pending[k], m = (moves || {})[k];
+        if ((m && Math.abs(m.x - p.x) < 2 && Math.abs(m.y - p.y) < 2) || now - (p.at || 0) > 15000) delete pending[k]; }); },
       destroy() { ro.disconnect(); after.clear(); capture = null; }
     };
   }
