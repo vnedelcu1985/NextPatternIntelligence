@@ -2,8 +2,8 @@
 // A client's private link (#r-<token>). No sign-in: the long random token is the key, and it stops working after its date.
 // GET ?t=  -> {until, keep, org, intakes[], readout, publishedAt, judgement, walls[]}
 // PATCH ?t= {keep}   the client changes their consent while the link works
-// PATCH ?t= {email}  adds an email to an intake: the link then works for 5 days from the intake, and a copy is emailed
-// An intake's own link works until link_until (5 days with an email, 1 without); a case file's link until access_until.
+// PATCH ?t= {email}  adds an email to a Signal Check: the link then works for 5 days from the Signal Check, and a copy is emailed
+// A Signal Check's own link works until link_until (5 days with an email, 1 without); a case file's link until access_until.
 require __DIR__ . '/lib.php';
 if (!rate_ok('client', 120, 10)) fail('Too many requests. Try again in a few minutes.', 429);
 $t = preg_replace('/[^a-z0-9]/', '', strtolower((string)($_GET['t'] ?? '')));
@@ -17,7 +17,7 @@ $until = max($i ? ($i['link_until'] ?? $i['expires_at']) : '', $c['access_until'
 if ($until === '' || $until < utc()) fail('This link has ended.', 410);
 $m = $_SERVER['REQUEST_METHOD'];
 if ($m === 'PATCH' && array_key_exists('email', body())) {
-  if (!$i) fail('Only an intake link can take an email', 400);
+  if (!$i) fail('Only a Signal Check link can take an email', 400);
   $email = str((string)body()['email'], 160); if (!valid_email($email)) fail('Check your email address.');
   if (!rate_ok('addmail', 5, 60)) fail('Too many tries. Try again later.', 429);
   $five = gmdate('Y-m-d H:i:s', strtotime($i['created_at'] . ' UTC') + 5 * 86400); $newUntil = max((string)$i['link_until'], $five);

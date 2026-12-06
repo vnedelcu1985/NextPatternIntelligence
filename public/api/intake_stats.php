@@ -1,5 +1,5 @@
 <?php
-// How far people get through the intake, for the Studio. Only counts per day: no one is tracked, nothing about the person is kept.
+// How far people get through the Signal Check, for the Studio. Only counts per day: no one is tracked, nothing about the person is kept.
 // POST {ev: start|reach|done, ver: quick|full, x: section number}   (anyone)
 // GET  -> {start:{quick,full}, reach:{2:n,3:n,...}, done:{quick,full}} for the last 30 days (hosts)
 require __DIR__ . '/lib.php';

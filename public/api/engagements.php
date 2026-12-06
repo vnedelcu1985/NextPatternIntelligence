@@ -25,7 +25,7 @@ function create_engagement(array $x, bool $notify = true): int {
     ->execute([$x['kind'], $x['source'], $x['name'], $x['email'], $x['org'], $x['message'], $x['intake'] ? jenc($x['intake']) : null, $x['canvas'] ? jenc($x['canvas']) : null, utc(), utc()]);
   $id = (int)db()->lastInsertId();
   if ($notify) {
-    $from = ['intake' => 'their intake results', 'canvas' => 'a canvas page' . ($x['canvas'] && $x['canvas']['name'] !== '' ? ' (' . $x['canvas']['name'] . ')' : ''), 'talk' => 'Let’s talk'][$x['source']];
+    $from = ['intake' => 'their Signal Check results', 'canvas' => 'a canvas page' . ($x['canvas'] && $x['canvas']['name'] !== '' ? ' (' . $x['canvas']['name'] . ')' : ''), 'talk' => 'Let’s talk'][$x['source']];
     send_mail((array)($CFG['notify'] ?? [$CFG['contact_to'] ?? 'hello@nextpatternintelligence.com']), 'New request in Next Pattern Studio: ' . $x['name'] . ($x['org'] !== '' ? ' · ' . $x['org'] : ''),
       "Someone asked to talk.\n\nThey asked for: " . REQ_KINDS[$x['kind']] . "\nFrom: $from\nName: {$x['name']}\nEmail: {$x['email']}\nOrganisation: " . ($x['org'] !== '' ? $x['org'] : 'not given')
       . ($x['intake'] ? "\nTheir intake answers are attached." : '') . ($x['canvas'] && $x['canvas']['notes'] ? "\nTheir canvas notes are attached (" . count($x['canvas']['notes']) . ')' : '')

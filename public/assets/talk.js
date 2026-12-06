@@ -1,6 +1,6 @@
 /* Next Pattern Intelligence · Let's talk (#talk).
    The same page as nextpatternintel.com/lets-talk, written for people who arrive with something in hand:
-   an intake result, a wall their team filled in, or a question.
+   a Signal Check result, a wall their team filled in, or a question.
    Live site: the form posts to api/contact.php (kept in the database and emailed to hello@nextpatternintelligence.com).
    Preview (no server): the form opens an email to the same address instead. */
 (function () {
@@ -8,13 +8,13 @@
   const EMAIL = 'hello@nextpatternintelligence.com';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const STEPS = [
-    ['Send us what you have.', 'Your intake link, a wall your team filled in, or just the question on your mind.'],
+    ['Send us what you have.', 'Your Signal Check link, a wall your team filled in, or just the question on your mind.'],
     ['We read it with you.', 'A short call to go through what your answers suggest, and what they can’t show yet.'],
     ['You choose what’s next.', 'A canvas with your team, a deeper look, or an honest “you’ve got this on your own.”']
   ];
-  const REASONS = ['Talk through my intake results', 'Run a canvas or sticky wall with my team', 'Use the tools in my organisation', 'Something else'];
+  const REASONS = ['Talk through my Signal Check results', 'Run a canvas or sticky wall with my team', 'Use the tools in my organisation', 'Something else'];
   const HINT = {
-    'Talk through my intake results': 'What surprised you, or what would you like to understand better?',
+    'Talk through my Signal Check results': 'What surprised you, or what would you like to understand better?',
     'Run a canvas or sticky wall with my team': 'Who would be in the room, and what question do you want to put to them?',
     'Use the tools in my organisation': 'Tell us a little about your organisation and how you’d like to use the tools.',
     'Something else': 'Tell us a little about where you are.'
@@ -48,7 +48,7 @@
             <div class="fld"><label for="tReason">What brings you here?</label><select id="tReason" required><option value="">Choose one</option>${REASONS.map(x => `<option ${r && r.saved && x === REASONS[0] ? 'selected' : ''}>${x}</option>`).join('')}</select><span class="terr" id="eReason"></span></div>
           </div>
           <div class="fld" style="margin-top:12px"><label for="tMsg">What’s on your mind?</label><textarea id="tMsg" rows="5" maxlength="3000" required></textarea><span class="small" id="tHint"></span><span class="terr" id="eMessage"></span></div>
-          ${hasIntake ? `<label class="acheck" style="margin-top:10px"><input type="checkbox" id="tLink" checked> <span>Include my intake answers from this browser, so you can prepare.</span></label>` : ''}
+          ${hasIntake ? `<label class="acheck" style="margin-top:10px"><input type="checkbox" id="tLink" checked> <span>Include my Signal Check answers from this browser, so you can prepare.</span></label>` : ''}
           <p class="terr" id="tErr" role="alert"></p>
           <div class="tsend"><button class="btn solid" id="tSend">Send</button><span class="small">We only use your details to reply to you.</span></div>
           ${live ? '' : `<p class="small" style="margin:8px 0 0">In this preview, your note goes to the Studio’s Engagements tab.</p>`}
@@ -78,7 +78,7 @@
         const res = await fetch(CFG.api.replace(/\/?$/, '/') + 'contact.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
         const j = await res.json().catch(() => ({}));
         if (!res.ok) { if (j.fields) Object.entries(j.fields).forEach(([k, v]) => { const x = $('e' + k[0].toUpperCase() + k.slice(1)); if (x) x.textContent = v; }); throw new Error(j.error || 'We couldn’t send your message.'); }
-        $('tBox').innerHTML = `<div class="tsent"><h2>Thank you, ${esc(d.name.split(' ')[0])}.</h2><p>We’ve received your note, and one of us will reply within two business days.</p>${d.intake ? '<p class="small">Your intake answers came with it.</p>' : ''}<a class="btn" href="#home">Back to the tools</a></div>`;
+        $('tBox').innerHTML = `<div class="tsent"><h2>Thank you, ${esc(d.name.split(' ')[0])}.</h2><p>We’ve received your note, and one of us will reply within two business days.</p>${d.intake ? '<p class="small">Your Signal Check answers came with it.</p>' : ''}<a class="btn" href="#home">Back to the tools</a></div>`;
       } catch (err) { $('tErr').textContent = (err.message || 'We couldn’t send your message.') + ` You can also email ${EMAIL}.`; b.disabled = false; b.textContent = 'Send'; }
     };
   }

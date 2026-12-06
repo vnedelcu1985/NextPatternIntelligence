@@ -7,7 +7,7 @@ require __DIR__ . '/lib.php';
 require __DIR__ . '/lib/smtp.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Method not allowed', 405);
 $b = body();
-const REASONS = ['Talk through my intake results', 'Run a canvas or sticky wall with my team', 'Use the tools in my organisation', 'Something else'];
+const REASONS = ['Talk through my Signal Check results', 'Run a canvas or sticky wall with my team', 'Use the tools in my organisation', 'Something else'];
 // quiet checks for robots: a hidden field that people never fill, and a form sent faster than a person could write it
 if (trim((string)($b['website'] ?? '')) !== '' || (int)($b['t'] ?? 0) < 3000) out(['ok' => true]);
 if (!rate_ok('contact', 5, 60)) fail('Too many messages from this connection. Try again later, or email us directly.', 429);
@@ -24,7 +24,7 @@ if ($reason === '') $err['reason'] = 'Choose what brings you here.';
 if (mb_strlen($msg) < 10) $err['message'] = 'Tell us a little more (at least a sentence).';
 if ($err) out(['error' => 'Please check the form.', 'fields' => $err], 400);
 db()->prepare('INSERT INTO contact_messages (name, email, org, role, phone, reason, message, intake_link, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-  ->execute([$name, $email, $org, $role, $phone, $reason, $code !== '' ? "Intake code: $code\n\n$msg" : $msg, $link, hash('sha256', $_SERVER['REMOTE_ADDR'] ?? ''), utc()]);
+  ->execute([$name, $email, $org, $role, $phone, $reason, $code !== '' ? "Signal Check code: $code\n\n$msg" : $msg, $link, hash('sha256', $_SERVER['REMOTE_ADDR'] ?? ''), utc()]);
 require_once __DIR__ . '/engagements.php';
 $eng = clean_request(['kind' => 'other', 'source' => 'talk', 'name' => $name, 'email' => $email, 'org' => $org, 'intake' => $b['intake'] ?? null,
   'message' => "$reason. $msg" . ($role !== '' ? "\nRole: $role" : '') . ($phone !== '' ? "\nPhone: $phone" : '')]);
@@ -32,7 +32,7 @@ create_engagement($eng, false);
 $to = $CFG['contact_to'] ?? 'hello@nextpatternintelligence.com';
 $text = "New message from the Next Pattern Intelligence site\n\n"
   . "Name: $name\nEmail: $email\n" . ($org !== '' ? "Organisation: $org\n" : '') . ($role !== '' ? "Role: $role\n" : '') . ($phone !== '' ? "Phone: $phone\n" : '')
-  . "What brings them here: $reason\n" . (!empty($eng['intake']) ? "Their intake answers came with it: see Next Pattern Studio → Engagements.\n" : '') . ($code !== '' ? "Intake code: $code (search for it in Next Pattern Studio → Intakes)\n" : '') . ($link !== '' ? "Their intake (private link): $link\n" : '') . "\n$msg\n";
+  . "What brings them here: $reason\n" . (!empty($eng['intake']) ? "Their Signal Check answers came with it: see Next Pattern Studio → Engagements.\n" : '') . ($code !== '' ? "Signal Check code: $code (search for it in Next Pattern Studio → Signal checks)\n" : '') . ($link !== '' ? "Their Signal Check (private link): $link\n" : '') . "\n$msg\n";
 $subject = 'Let’s talk: ' . $reason . ' (' . $name . ')';
 $sent = false;
 try {
