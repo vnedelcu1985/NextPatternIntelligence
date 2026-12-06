@@ -15,7 +15,7 @@
     cleanup();
     const T = window.NPITemplates ? NPITemplates.get(c.template || 'blank') : {}, zones = T.zones || null, legend = T.legend || null;
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    const brand = o.title || (zones ? T.name : 'Next Pattern Sticky');
+    const brand = o.title || (zones ? T.name : 'Next Pattern Sense');
     const live = notes.filter(n => !n.pending && !(c.hidden || []).includes(n.key));
     const chip = col => `<i class="pchip ${COLS.includes(col) ? col : 'c1'}"></i>`;
     const item = n => `<li>${chip(n.colour)}<span>${esc(n.text)}${legend && legend[n.colour] ? ` <em>${esc(legend[n.colour])}</em>` : ''}</span></li>`;
