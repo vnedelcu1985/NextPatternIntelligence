@@ -12,6 +12,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COL = { ink: '#262626', coral: '#D9654B', teal: '#1F6F78' };
   const SZ = { s: 30, m: 46, l: 72 };
+  const PW = { pen: { s: 3, m: 5, l: 11 }, hl: { s: 14, m: 26, l: 46 } };   // line widths for the pen and the highlighter
   const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   const r1 = v => Math.round(v * 10) / 10;
 
@@ -37,7 +38,7 @@
   function one(m, pos, sel) {
     const c = COL[m.c] || COL.ink, id = esc(m.id);
     if (m.kind === 'pen' || m.kind === 'hl') { const hl = m.kind === 'hl';
-      return `<path data-mid="${id}" class="mk-${m.kind}" d="${smooth(m.pts || [])}" fill="none" stroke="${c}" stroke-width="${hl ? 26 : 5}" stroke-opacity="${hl ? .3 : 1}" stroke-linecap="round" stroke-linejoin="round"/>`; }
+      return `<path data-mid="${id}" class="mk-${m.kind}" d="${smooth(m.pts || [])}" fill="none" stroke="${c}" stroke-width="${(PW[m.kind] || PW.pen)[m.w] || (PW[m.kind] || PW.pen).m}" stroke-opacity="${hl ? .3 : 1}" stroke-linecap="round" stroke-linejoin="round"/>`; }
     if (m.kind === 'text') { const lines = String(m.t || '').split('\n'), fs = SZ[m.sz] || SZ.m;
       return `<text data-mid="${id}" x="${m.x}" y="${m.y}" font-size="${fs}" font-weight="${m.b ? 700 : 500}" fill="${c}" font-family="Inter Tight, system-ui, sans-serif" dominant-baseline="hanging">${lines.map((l, i) => `<tspan x="${m.x}" dy="${i ? 1.2 : 0}em">${esc(l) || ' '}</tspan>`).join('')}</text>`; }
     if (m.kind === 'arrow') { const g = arrowGeom(m, pos);
@@ -65,7 +66,7 @@
 
   function attach(B, o) {
     const root = B.view.parentElement, svg = B.world.querySelector('.nb-marks'), pos = k => B.notePos(k);
-    let marks = [], tool = 'move', colour = 'ink', bold = false, size = 'm', show = true, open = false, sel = null, act = null, penSeen = false, editing = null;
+    let marks = [], tool = 'move', colour = 'ink', bold = false, size = 'm', pw = 'm', show = true, open = false, sel = null, act = null, penSeen = false, editing = null;
     const undo = [], redo = [], pend = new Map();   // pend: id -> mark (or null when deleted) until the store confirms
     const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem('npi-mk-' + k); localStorage.setItem('npi-mk-' + k, v); } catch (e) { return null; } };
     show = pref('show') !== '0';
@@ -102,6 +103,7 @@
           ${TOOLS.map(([k, n]) => `<button type="button" data-tool="${k}" aria-pressed="${tool === k}" title="${n}" aria-label="${n}">${ico(k)}</button>`).join('')}
           <span class="mk-sep"></span>${Object.keys(COL).map(k => `<button type="button" class="mk-col" data-col="${k}" aria-pressed="${colour === k}" aria-label="${k === 'ink' ? 'Black' : k === 'coral' ? 'Coral' : 'Teal'}" style="--mc:${COL[k]}"><i></i></button>`).join('')}
           ${tool === 'text' || (sel && (list().find(m => m.id === sel) || {}).kind === 'text') ? `<span class="mk-sep"></span><button type="button" class="mk-b" data-bold aria-pressed="${bold}" aria-label="Bold"><b>B</b></button>${['s', 'm', 'l'].map(k => `<button type="button" class="mk-sz" data-size="${k}" aria-pressed="${size === k}" aria-label="${{ s: 'Small', m: 'Medium', l: 'Large' }[k]} text">${{ s: 'S', m: 'M', l: 'L' }[k]}</button>`).join('')}` : ''}
+          ${tool === 'pen' || tool === 'hl' ? `<span class="mk-sep"></span>${['s', 'm', 'l'].map(k => `<button type="button" class="mk-pw" data-pw="${k}" aria-pressed="${pw === k}" aria-label="${{ s: 'Thin', m: 'Medium', l: 'Thick' }[k]} line" title="${{ s: 'Thin', m: 'Medium', l: 'Thick' }[k]}"><i style="width:${{ s: 5, m: 9, l: 15 }[k]}px;height:${{ s: 5, m: 9, l: 15 }[k]}px"></i></button>`).join('')}` : ''}
           <span class="mk-sep"></span><button type="button" data-undo ${undo.length ? '' : 'disabled'} aria-label="Undo" title="Undo">${ico('undo')}</button><button type="button" data-redo ${redo.length ? '' : 'disabled'} aria-label="Redo" title="Redo">${ico('redo')}</button>
           ${sel ? '<button type="button" class="mk-txt" data-del>Delete</button>' : ''}<button type="button" class="mk-txt" data-clear>${o.isHost() ? 'Clear all' : 'Clear mine'}</button></div>` : ''}`;
       root.classList.toggle('mk-on', can && open && tool !== 'move'); root.classList.toggle('mk-hitting', can && open && (tool === 'eraser' || tool === 'select' || tool === 'text'));
@@ -114,6 +116,7 @@
       if (b.dataset.tool) { commitText(); tool = b.dataset.tool; if (tool !== 'select' && tool !== 'arrow') sel = null; paintBar(); render(); return; }
       if (b.dataset.col) { colour = b.dataset.col; const m = sel && list().find(x => x.id === sel); if (m && may(m)) put({ ...m, c: colour }); paintBar(); return; }
       if ('bold' in b.dataset) { bold = !bold; const m = sel && list().find(x => x.id === sel); if (m && m.kind === 'text' && may(m)) put({ ...m, b: bold }); if (editing) editing.ta.style.fontWeight = bold ? 700 : 500; paintBar(); return; }
+      if (b.dataset.pw) { pw = b.dataset.pw; paintBar(); return; }
       if (b.dataset.size) { size = b.dataset.size; const m = sel && list().find(x => x.id === sel); if (m && m.kind === 'text' && may(m)) put({ ...m, sz: size }); if (editing) sizeEditor(); paintBar(); return; }
       if ('undo' in b.dataset) { const st = undo.pop(); if (st) { apply(st, true); redo.push(st); } paintBar(); return; }
       if ('redo' in b.dataset) { const st = redo.pop(); if (st) { apply(st, false); undo.push(st); } paintBar(); return; }
@@ -133,14 +136,15 @@
       if (e.button > 0) return false;
       start(e); return true;
     });
+    const near = () => Math.max(24, 30 / B.scale());   // an arrow end this close to a note (about 30 px on screen) attaches to it
     function start(e) {
       e.preventDefault(); const p = B.toWorld(e.clientX, e.clientY), x = r1(p.x), y = r1(p.y);
       try { B.view.setPointerCapture(e.pointerId); } catch (_) { }
-      if (tool === 'pen' || tool === 'hl') act = { kind: 'draw', live: { id: rid(), kind: tool, c: colour, pts: [[x, y]] } };
+      if (tool === 'pen' || tool === 'hl') act = { kind: 'draw', live: { id: rid(), kind: tool, c: colour, w: pw, pts: [[x, y]] } };
       else if (tool === 'arrow' || tool === 'select') {
         const h = hitAt(e.clientX, e.clientY);
         if (h && h.handle) { const m = list().find(z => z.id === h.handle); if (m && may(m)) act = { kind: 'bend', m, orig: m }; }
-        else if (tool === 'arrow') { const k = B.noteAt(x, y); act = { kind: 'arrow', live: { id: rid(), kind: 'arrow', c: colour, a: { x, y, k: k || null }, b: { x, y, k: null }, bend: 0 } }; sel = null; }
+        else if (tool === 'arrow') { const k = B.noteAt(x, y, near()); act = { kind: 'arrow', live: { id: rid(), kind: 'arrow', c: colour, a: { x, y, k: k || null }, b: { x, y, k: null }, bend: 0 } }; sel = null; }
         else if (h && h.id) { sel = h.id; const m = list().find(z => z.id === h.id); bold = !!(m && m.b); size = (m && m.sz) || size; act = m && may(m) ? { kind: 'move', m, x0: x, y0: y, moved: false } : null; paintBar(); }
         else { sel = null; paintBar(); }
       } else if (tool === 'eraser') { act = { kind: 'erase' }; const h = hitAt(e.clientX, e.clientY); if (h && h.id) del(h.id); }
@@ -153,7 +157,7 @@
     function move(e) {
       if (!act) return; const p = B.toWorld(e.clientX, e.clientY), x = r1(p.x), y = r1(p.y);
       if (act.kind === 'draw') { const L = act.live.pts, l = L[L.length - 1]; if (Math.hypot(x - l[0], y - l[1]) * B.scale() > 2.5) { L.push([x, y]); render(); } }
-      else if (act.kind === 'arrow') { act.live.b = { x, y, k: B.noteAt(x, y) }; if (act.live.b.k && act.live.b.k === act.live.a.k) act.live.b.k = null; render(); }
+      else if (act.kind === 'arrow') { act.live.b = { x, y, k: B.noteAt(x, y, near()) }; if (act.live.b.k && act.live.b.k === act.live.a.k) act.live.b.k = null; render(); }
       else if (act.kind === 'bend') { const g = arrowGeom(act.m, pos), v = 2 * ((x - g.mid[0]) * g.n[0] + (y - g.mid[1]) * g.n[1]); act.m = { ...act.m, bend: r1(Math.abs(v) < 6 ? 0 : v) }; pend.set(act.m.id, act.m); render(); }
       else if (act.kind === 'move') { const dx = x - act.x0, dy = y - act.y0; if (!act.moved && Math.hypot(dx, dy) * B.scale() < 4) return; act.moved = true; act.cur = shift(act.m, dx, dy); pend.set(act.m.id, act.cur); render(); }
       else if (act.kind === 'erase') { const h = hitAt(e.clientX, e.clientY); if (h && h.id) del(h.id); }

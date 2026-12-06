@@ -4,7 +4,7 @@
      ArtifactStore live preview on claude.ai (shared db + Claude for the AI)
      LocalStore    offline: this browser only; tabs sync with each other
    Canvas: {id,code,question,label,open,visibility:'private'|'public',moderate (null = follow visibility),allowMove,mode:'free'|'grouped',showTakeaways,layout{key:{x,y}},hidden[],themes,summary,createdAt}
-   Moves:  {key:{x,y}}  shared note positions (0 to 1), set by anyone dragging a note when allowMove is on
+   Moves:  {key:{x,y,z,sz}}  shared note positions in board units (z = zone, sz = size if someone resized it), set by anyone dragging a note when allowMove is on
    Note:   {key,text,name,colour,at,mine,by}   (by = anonymous participant id, for counting people)
    Marks:  {id,kind,c,...} drawings, text and arrows on the board (assets/marks.js); mine = drawn on this device
    Templates: canvases made in the Studio's canvas editor, {id,name,about,w,h,zones,legend,mode,steps,public}
@@ -21,7 +21,7 @@ const normCode=s=>{const d=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').
 const NEW_CANVAS=(question,label,template,opts)=>({expiresAt:(opts&&opts.keep)?null:new Date(Date.now()+30*864e5).toISOString(),code:newCode(),question,label:label||'',template:template||'blank',step:0,open:true,visibility:'private',allowMove:true,mode:'free',showTakeaways:false,marking:false,layout:{},hidden:[],themes:null,summary:null,createdAt:now()});
 const cleanMark=m=>{const n=v=>Math.round((+v||0)*10)/10,c=['ink','coral','teal'].includes(m.c)?m.c:'ink',id=String(m.id||'').replace(/[^a-z0-9]/gi,'').slice(0,24),o={id,kind:m.kind,c};
  if(!id)return null;
- if(m.kind==='pen'||m.kind==='hl'){o.pts=(Array.isArray(m.pts)?m.pts:[]).slice(0,1500).map(p=>[n(p[0]),n(p[1])]);return o.pts.length?o:null}
+ if(m.kind==='pen'||m.kind==='hl'){o.pts=(Array.isArray(m.pts)?m.pts:[]).slice(0,1500).map(p=>[n(p[0]),n(p[1])]);o.w=['s','m','l'].includes(m.w)?m.w:'m';return o.pts.length?o:null}
  if(m.kind==='text'){Object.assign(o,{x:n(m.x),y:n(m.y),t:String(m.t||'').slice(0,400),b:!!m.b,sz:['s','m','l'].includes(m.sz)?m.sz:'m'});return o.t?o:null}
  if(m.kind==='arrow'){const e=p=>({x:n(p&&p.x),y:n(p&&p.y),k:p&&p.k?String(p.k).slice(0,40):null});Object.assign(o,{a:e(m.a),b:e(m.b),bend:n(m.bend)});return o}
  return null};
@@ -69,7 +69,7 @@ function LocalStore(ns){const K=ns||'npi-postit-v2';const bc=('BroadcastChannel'
   async findByCode(code){const k=normCode(code);const e=Object.entries(st.canvases).find(([,c])=>c.code===k);return e?e[0]:null},
   watchPublic(cb){return watch(()=>cb(Object.entries(st.canvases).filter(([,c])=>c.visibility==='public').map(([id,c])=>({id,...c}))))},
   watchMoves(cid,cb){return watch(()=>cb(((st.moves||{})[cid])||{}))},
-  async moveNote(cid,key,x,y,z){st.moves=st.moves||{};st.moves[cid]={...(st.moves[cid]||{}),[key]:{x,y,z:z||null}};save()},
+  async moveNote(cid,key,x,y,z,sz){st.moves=st.moves||{};st.moves[cid]={...(st.moves[cid]||{}),[key]:{x,y,z:z||null,sz:sz||null}};save()},
   watchNotes(cid,cb){return watch(()=>cb(st.notes.filter(n=>n.canvasId===cid).map(n=>({...n,mine:n.device===device,by:n.device.slice(0,8)}))))},
   async addNote(cid,n){const key=rid();st.notes.push({key,canvasId:cid,...n,device,at:now()});save();return key},
   async updateNote(cid,key,p){const n=st.notes.find(x=>x.key===key&&x.canvasId===cid);if(!n)throw new Error('Note not found');Object.assign(n,{text:p.text,colour:p.colour,zone:p.zone??n.zone});save()},
@@ -99,7 +99,7 @@ function ArtifactStore(db,user,sample){let uid=null;
   async findByCode(code){const k=normCode(code);if(!k)return null;const s=await db.collection('canvases').where('code','==',k).limit(1).get();return s.empty?null:s.docs[0].id},
   watchPublic(cb){return db.collection('canvases').where('visibility','==','public').onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),()=>cb([]))},
   watchMoves(cid,cb){return db.doc('moves/'+cid).onSnapshot(d=>cb(d.exists?(d.data().pos||{}):{}),()=>cb({}))},
-  async moveNote(cid,key,x,y,z){const ref=db.doc('moves/'+cid),v={pos:{[key]:{x,y,z:z||null}}};try{await ref.update(v)}catch(e){if(e&&e.code==='invalid_argument'){const cur=await ref.get();if(!cur.exists){await ref.set(v);return}}throw new Error('You can look, but moving notes is not allowed for your access level here.')}},
+  async moveNote(cid,key,x,y,z,sz){const ref=db.doc('moves/'+cid),v={pos:{[key]:{x,y,z:z||null,sz:sz||null}}};try{await ref.update(v)}catch(e){if(e&&e.code==='invalid_argument'){const cur=await ref.get();if(!cur.exists){await ref.set(v);return}}throw new Error('You can look, but moving notes is not allowed for your access level here.')}},
   watchNotes(cid,cb){return db.collection('postits').onSnapshot(s=>{const out=[];s.docs.forEach(d=>{(d.data().items||[]).forEach(n=>{if(n.canvasId===cid)out.push({...n,key:d.id.slice(0,8)+'-'+n.id,mine:d.id===uid,by:d.id.slice(0,8)})})});cb(out.sort((a,b)=>String(a.at).localeCompare(String(b.at))))},()=>cb([]))},
   async addNote(cid,n){if(!uid)throw new Error('Sign in to claude.ai to post.');const ref=db.doc('postits/'+uid);const cur=await ref.get();const items=cur.exists?[...(cur.data().items||[])]:[];
    const nid=rid();items.push({id:nid,canvasId:cid,...n,at:now()});await ref.set({items:items.slice(-300)});return uid.slice(0,8)+'-'+nid},
@@ -135,7 +135,7 @@ function ApiStore(base){const P=CFG.pollMs||3000;
   async findByCode(code){const k=normCode(code);if(!k)return null;try{return (await req('canvases.php?code='+encodeURIComponent(k))).id}catch(e){return null}},
   watchPublic(cb){return poll(async()=>(await req('canvases.php?public=1')).canvases,cb)},
   watchMoves(cid,cb){return poll(async()=>(await req('positions.php?canvas='+encodeURIComponent(cid))).pos,cb)},
-  async moveNote(cid,key,x,y,z){await req('positions.php',{method:'POST',body:JSON.stringify({canvas:cid,device,key,x,y,zone:z||null})})},
+  async moveNote(cid,key,x,y,z,sz){await req('positions.php',{method:'POST',body:JSON.stringify({canvas:cid,device,key,x,y,zone:z||null,size:sz||null})})},
   watchNotes(cid,cb){return poll(async()=>(await req('notes.php?canvas='+encodeURIComponent(cid)+'&device='+device)).notes,cb)},
   async addNote(cid,n){const r=await req('notes.php',{method:'POST',body:JSON.stringify({canvas:cid,device,...n})});return r&&r.id!=null?String(r.id):null},
   async updateNote(cid,key,p){await req('notes.php?canvas='+encodeURIComponent(cid)+'&key='+encodeURIComponent(key),{method:'PATCH',body:JSON.stringify({device,text:p.text,colour:p.colour,zone:p.zone||null})})},

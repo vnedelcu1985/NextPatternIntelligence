@@ -26,7 +26,7 @@ function clean_mark($k): ?array {
   $n = fn($v) => round((float)$v, 1); $c = in_array($k['c'] ?? '', ['ink', 'coral', 'teal'], true) ? $k['c'] : 'ink'; $kind = (string)($k['kind'] ?? '');
   if ($kind === 'pen' || $kind === 'hl') { $pts = [];
     foreach (array_slice(is_array($k['pts'] ?? null) ? $k['pts'] : [], 0, 1500) as $p) if (is_array($p) && count($p) >= 2) $pts[] = [$n($p[0]), $n($p[1])];
-    return $pts ? ['id' => $id, 'kind' => $kind, 'c' => $c, 'pts' => $pts] : null; }
+    return $pts ? ['id' => $id, 'kind' => $kind, 'c' => $c, 'pts' => $pts, 'w' => in_array($k['w'] ?? '', ['s', 'm', 'l'], true) ? $k['w'] : 'm'] : null; }
   if ($kind === 'text') { $t = mb_substr(str_replace("\r", '', (string)($k['t'] ?? '')), 0, 400); if (trim($t) === '') return null;
     return ['id' => $id, 'kind' => 'text', 'c' => $c, 'x' => $n($k['x'] ?? 0), 'y' => $n($k['y'] ?? 0), 't' => $t, 'b' => !empty($k['b']), 'sz' => in_array($k['sz'] ?? '', ['s', 'm', 'l'], true) ? $k['sz'] : 'm']; }
   if ($kind === 'arrow') { $e = fn($p) => ['x' => $n($p['x'] ?? 0), 'y' => $n($p['y'] ?? 0), 'k' => isset($p['k']) && $p['k'] !== null && $p['k'] !== '' ? mb_substr((string)$p['k'], 0, 40) : null];

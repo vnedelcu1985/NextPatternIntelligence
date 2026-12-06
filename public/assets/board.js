@@ -7,17 +7,20 @@
    options:
      noteHTML(note)            the note's inner markup (names etc. decided by the caller)
      movable()                 true when notes may be dragged
-     onMove(key, x, y, zone)   a note was dropped (board units)
-     onAdd(zoneKey, x, y)      the + of a zone, or a double-click on the board
-     onOpen(key)               double-click on a note
+     onMove(key, x, y, zone, size)   a note was dropped or resized (board units; size = its scale, null if never resized)
+     onAdd(zoneKey, x, y, draft)     the + of a zone, a double-click on the board, or a blank note taken from the pad
+                                     (draft.done() removes the blank note once it has been written)
+     canAdd()                  true when people may add notes now (shows the pad of blank notes)
+     onOpen(key)               double-click (or double-tap) on a note
      wheelPan                  true: plain scrolling pans the board (full-page boards)
    render(data): { notes:[{key,zone,...}], moves:{key:{x,y,z}}, template, step, themes, overlay }
    For drawing on top (marks.js): board.world, board.view, board.toWorld(x, y), board.scale(), board.size(),
-   board.notePos(key), board.noteAt(x, y), board.setCapture(fn: pointerdown -> true to take the pointer), board.onRender(fn).
+   board.notePos(key), board.noteAt(x, y, pad), board.setCapture(fn: pointerdown -> true to take the pointer), board.onRender(fn).
 */
 (function () {
   const NW = 184, NH = 128, CW = 230, CH = 172;
   const MAXB = 12000;   // the largest a blank wall grows to, in board units
+  const SMIN = .5, SMAX = 3;   // how small and large a note can be made
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   const rnd = (k, salt) => hash(k + '|' + salt);
@@ -44,10 +47,12 @@
     root.classList.add('nb');
     root.innerHTML = `<div class="nb-view" tabindex="0" role="region" aria-label="Board. Plus and minus keys zoom, zero fits everything."><div class="nb-world"><svg class="nb-bg" aria-hidden="true"></svg><div class="nb-zones"></div><div class="nb-notes"></div><svg class="nb-marks" aria-hidden="true"></svg></div></div>
       <div class="nb-zoom" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">−</button><span class="nb-pct" aria-live="polite">100%</span><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="fit" class="nb-fit">Fit all</button></div>
+      <div class="nb-pad" role="button" tabindex="0" aria-label="A pad of blank notes: drag one onto the board, or press Enter" hidden><div class="nb-pstack" aria-hidden="true"><i></i><i></i><b></b></div><span>Drag a note</span></div>
       <div class="nb-over"></div>`;
     const view = root.querySelector('.nb-view'), world = root.querySelector('.nb-world'), bg = root.querySelector('.nb-bg'),
-      zl = root.querySelector('.nb-zones'), nl = root.querySelector('.nb-notes'), over = root.querySelector('.nb-over'), pct = root.querySelector('.nb-pct');
-    let inset = 0, themed = false, W = 1600, H = 1000, s = 1, tx = 0, ty = 0, user = false, data = { notes: [] }, zones = [], pos = {}, pending = {}, drag = null, pan = null, top = 100, lastShape = '';
+      zl = root.querySelector('.nb-zones'), nl = root.querySelector('.nb-notes'), over = root.querySelector('.nb-over'), pct = root.querySelector('.nb-pct'), pad = root.querySelector('.nb-pad');
+    let inset = 0, themed = false, W = 1600, H = 1000, s = 1, tx = 0, ty = 0, user = false, data = { notes: [] }, zones = [], pos = {}, pending = {}, drag = null, pan = null, top = 100, lastShape = '', rsz = null, lastTap = null, lastPT = 'mouse';
+    const drafts = {};   // blank notes taken from the pad on this screen, waiting to be written
     const ptrs = new Map(); let pinch = null, capture = null; const after = new Set();
     const ran = () => after.forEach(f => { try { f(); } catch (e) { } });
 
@@ -101,25 +106,27 @@
             pos[n.key] = { x: b.x + c * cw + fw * (T.themed ? .5 : .2 + rnd(n.key, 'x') * .6), y: b.y + r * Math.min(ch, NH * sc + 20) + (T.themed ? 0 : fh * .15 * rnd(n.key, 'y')), s: sc * (T.themed ? 1 : .96 + rnd(n.key, 's') * .08), r: (rnd(n.key, 'r') - .5) * (T.themed ? 3 : 7) }; });
         });
         // the board-wide "+" is meaningless with zones; zones without notes on a blank area: nothing
-        notes.forEach(n => { const L = M[n.key]; if (!T.themed && !themeIdx && L && L.x != null) pos[n.key] = { x: L.x, y: L.y, s: .96 + rnd(n.key, 's') * .08, r: (rnd(n.key, 'r') - .5) * 7 }; });
+        notes.forEach(n => { const L = M[n.key]; if (!T.themed && !themeIdx && L && L.x != null) pos[n.key] = { x: L.x, y: L.y, s: L.sz || (.96 + rnd(n.key, 's') * .08), r: (rnd(n.key, 'r') - .5) * 7 }; });
       } else {
         // a blank wall has no edges people can see, so its area grows to hold every note that was moved,
         // and it matches the shape of the screen: wherever a note is dropped on the dotted area, it stays there
         zones = []; const g = blankSize(notes.length); let bw = g.w, bh = g.h;
-        notes.forEach(n => { const L = M[n.key]; if (L && L.x != null) { bw = Math.max(bw, L.x + NW + 40); bh = Math.max(bh, L.y + NH + 40); } });
+        notes.forEach(n => { const L = M[n.key]; if (L && L.x != null) { bw = Math.max(bw, L.x + NW * (L.sz || 1) + 40); bh = Math.max(bh, L.y + NH * (L.sz || 1) + 40); } });
+        Object.values(drafts).forEach(d => { bw = Math.max(bw, d.x + NW + 40); bh = Math.max(bh, d.y + NH + 40); });
         const vw = view.clientWidth - inset, vh = view.clientHeight;
         if (vw > 0 && vh > 0) { if (bw / bh < vw / vh) bw = bh * vw / vh; else bh = bw * vh / vw; }
         W = Math.min(MAXB, Math.round(bw)); H = Math.min(MAXB, Math.round(bh)); drawZones({ w: W, h: H, zones: [] }, null);
         const cap = g.cols * g.rows, order = [...Array(cap).keys()].sort((p, q) => rnd(data.seed || 'w', p) - rnd(data.seed || 'w', q));
         let i = 0;
         notes.forEach(n => { const L = M[n.key], tilt = (rnd(n.key, 'r') - .5) * 9, sz = .94 + rnd(n.key, 's') * .12;
-          if (L && L.x != null) { pos[n.key] = { x: L.x, y: L.y, s: sz, r: tilt }; return; }
+          if (L && L.x != null) { pos[n.key] = { x: L.x, y: L.y, s: L.sz || sz, r: tilt }; return; }
           const cell = order[i++ % cap], c = cell % g.cols, r = Math.floor(cell / g.cols);
           pos[n.key] = { x: 20 + c * CW + (CW - NW * sz) * (.1 + rnd(n.key, 'x') * .8), y: 20 + r * CH + (CH - NH * sz) * (.1 + rnd(n.key, 'y') * .8), s: sz, r: tilt }; });
       }
       Object.values(pos).forEach(p => { p.x = Math.max(0, Math.min(p.x, W - NW * p.s)); p.y = Math.max(0, Math.min(p.y, H - NH * p.s)); });
       world.style.width = W + 'px'; world.style.height = H + 'px';
-      root.classList.toggle('movable', !!(o.movable && o.movable()) && !themed);
+      const canMove = !!(o.movable && o.movable()) && !themed;
+      root.classList.toggle('movable', canMove);
       const keep = new Set();
       notes.forEach(n => {
         const p = pos[n.key]; if (!p) return; keep.add(n.key);
@@ -128,11 +135,23 @@
         if (!el) { nl.insertAdjacentHTML('beforeend', html); el = nl.lastElementChild; el.tabIndex = 0; el.classList.add('pop'); }
         else if (el.dataset.h !== String(hash(html))) { const t = document.createElement('div'); t.innerHTML = html; el.className = t.firstElementChild.className; el.innerHTML = t.firstElementChild.innerHTML; }
         el.dataset.h = String(hash(html)); el.setAttribute('aria-label', n.text);
+        const hd = el.querySelector(':scope > .nb-rs');
+        if (canMove && !hd) el.insertAdjacentHTML('beforeend', '<span class="nb-rs" aria-hidden="true" title="Drag to resize"></span>'); else if (!canMove && hd) hd.remove();
         if (drag && drag.k === n.key) return;
         el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.scale = p.s; el.style.rotate = p.r + 'deg';
         if (!el.dataset.lift) el.style.zIndex = 1 + Math.floor(rnd(n.key, 'z') * 20);
       });
-      nl.querySelectorAll('.note').forEach(el => { if (!keep.has(el.dataset.k)) el.remove(); });
+      nl.querySelectorAll('.note[data-k]').forEach(el => { if (!keep.has(el.dataset.k)) el.remove(); });
+      // blank notes from the pad
+      const tapWord = matchMedia('(pointer: coarse)').matches ? 'Double-tap' : 'Double-click';
+      Object.entries(drafts).forEach(([id, d]) => {
+        let el = nl.querySelector(`.nb-draft[data-draft="${id}"]`);
+        if (!el) { nl.insertAdjacentHTML('beforeend', `<div class="note c1 nb-draft" data-draft="${id}" tabindex="0" aria-label="A blank note. ${tapWord} or press Enter to write it."><span class="nb-dh">${tapWord} to write</span><button type="button" class="nb-dx" data-dx="${id}" aria-label="Remove this blank note">×</button></div>`); el = nl.lastElementChild; el.classList.add('pop'); el.style.zIndex = 900; }
+        if (drag && drag.draft === id) return;
+        el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; el.style.rotate = '-1.5deg';
+      });
+      nl.querySelectorAll('.nb-draft').forEach(el => { if (!drafts[el.dataset.draft]) el.remove(); });
+      pad.hidden = !o.onAdd || themed || (o.canAdd ? !o.canAdd() : false);
       over.innerHTML = data.overlay || '';
       if (!user) fit(); else apply();
       ran();
@@ -145,22 +164,30 @@
       if (e.isPrimary) ptrs.clear();   // a first finger down: forget any touch whose lift we missed, so it isn't mistaken for a pinch
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s }; pan = null; if (drag) { const d = drag; drag = null; drop(d); } return; }   // a second finger: keep the note where it is, then zoom
+      lastPT = e.pointerType || 'mouse';
+      const rs = e.target.closest('.nb-rs');
+      if (rs && o.movable && o.movable() && !themed) { const el = rs.closest('.note'), k = el.dataset.k, p = pos[k]; if (p) { rsz = { el, k, s0: p.s, sx: e.clientX, sy: e.clientY, pid: e.pointerId, moved: false }; try { view.setPointerCapture(e.pointerId); } catch (_) {} return; } }
       const el = e.target.closest('.note');
+      if (el && el.dataset.draft) { const w = toWorld(e.clientX, e.clientY); drag = { el, draft: el.dataset.draft, ox: w.x - parseFloat(el.style.left), oy: w.y - parseFloat(el.style.top), moved: false, sx: e.clientX, sy: e.clientY, pid: e.pointerId, pt: lastPT }; return; }
       if (el && o.movable && o.movable() && !themed) {
         const w = toWorld(e.clientX, e.clientY);
-        drag = { el, k: el.dataset.k, ox: w.x - parseFloat(el.style.left), oy: w.y - parseFloat(el.style.top), moved: false, sx: e.clientX, sy: e.clientY, pid: e.pointerId };
+        drag = { el, k: el.dataset.k, ox: w.x - parseFloat(el.style.left), oy: w.y - parseFloat(el.style.top), moved: false, sx: e.clientX, sy: e.clientY, pid: e.pointerId, pt: lastPT };
         return;
       }
+      if (el) { drag = { el, k: el.dataset.k, still: true, sx: e.clientX, sy: e.clientY, pid: e.pointerId, pt: lastPT }; return; }   // not movable: only taps count
       if (!el) pan = { x: e.clientX, y: e.clientY, tx, ty, moved: false, pid: e.pointerId };
     });
     view.addEventListener('pointermove', e => {
       if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], r = view.getBoundingClientRect(); const d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt(pinch.s * d / pinch.d / s, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); return; }
+      if (rsz) { const dx = (e.clientX - rsz.sx) / s, dy = (e.clientY - rsz.sy) / s; if (!rsz.moved && Math.hypot(dx, dy) * s < 3) return; rsz.moved = true; user = true;
+        const ns = Math.max(SMIN, Math.min(SMAX, rsz.s0 + Math.max(dx / NW, dy / NH))); rsz.ns = ns; rsz.el.style.scale = ns; if (pos[rsz.k]) { pos[rsz.k].s = ns; ran(); } return; }
+      if (drag && drag.still) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag = null; pan = { x: e.clientX, y: e.clientY, tx, ty, moved: false, pid: e.pointerId }; } return; }
       if (drag) {
         if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
         if (!drag.moved) { drag.moved = true; user = true; try { view.setPointerCapture(drag.pid); } catch (_) {} drag.el.classList.add('drag'); drag.el.dataset.lift = '1'; drag.el.style.zIndex = ++top; }
         const w = toWorld(e.clientX, e.clientY); drag.el.style.left = (w.x - drag.ox) + 'px'; drag.el.style.top = (w.y - drag.oy) + 'px';
-        if (pos[drag.k]) { pos[drag.k].x = w.x - drag.ox; pos[drag.k].y = w.y - drag.oy; ran(); }
+        if (drag.k && pos[drag.k]) { pos[drag.k].x = w.x - drag.ox; pos[drag.k].y = w.y - drag.oy; ran(); }
         zl.querySelectorAll('.nb-zl').forEach(z => z.classList.remove('over')); return;
       }
       if (pan) { const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!pan.moved && Math.abs(dx) + Math.abs(dy) > 3) { pan.moved = true; view.classList.add('panning'); try { view.setPointerCapture(pan.pid); } catch (_) {} }
@@ -169,19 +196,33 @@
     const end = e => {
       ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
       view.classList.remove('panning'); pan = null;
+      if (rsz) { const r = rsz; rsz = null; const p = pos[r.k]; if (r.moved && p) { const z = zones.length ? zoneAt(p.x + NW / 2, p.y + NH / 2) : null;
+        pending[r.k] = { x: p.x, y: p.y, z, sz: r.ns, at: Date.now() }; o.onMove && Promise.resolve(o.onMove(r.k, Math.round(p.x), Math.round(p.y), z, Math.round(r.ns * 100) / 100)).catch(() => { delete pending[r.k]; render(data); }); } return; }
       if (!drag) return; const d = drag; drag = null; drop(d);
     };
+    // a second tap on the same note soon after the first opens it (touch screens; a mouse uses double-click)
+    function tapped(d) { if (d.pt === 'mouse') return; const id = d.draft || d.k, now = Date.now();
+      if (lastTap && lastTap.id === id && now - lastTap.t < 450) { lastTap = null; open(d.draft ? { draft: d.draft } : { k: d.k }); } else lastTap = { id, t: now }; }
+    function open(t) {
+      if (t.draft) { const d = drafts[t.draft]; if (!d || !o.onAdd) return; const id = t.draft; o.onAdd(zones.length ? zoneAt(d.x + NW / 2, d.y + NH / 2) : null, Math.round(d.x), Math.round(d.y), { draft: id, done: () => { delete drafts[id]; render(data); } }); return; }
+      o.onOpen && o.onOpen(t.k);
+    }
     function drop(d) {
-      d.el.classList.remove('drag'); if (!d.moved) return;
+      d.el.classList.remove('drag'); if (!d.moved || d.still) { tapped(d); return; }
+      if (d.draft) { const dr = drafts[d.draft]; if (dr) { dr.x = Math.max(0, parseFloat(d.el.style.left)); dr.y = Math.max(0, parseFloat(d.el.style.top)); render(data); } return; }
       // on a canvas the note stays inside the canvas; on a blank wall it can go anywhere to the right or below, and the wall grows
       const mx = zones.length ? W - NW : MAXB - NW, my = zones.length ? H - NH : MAXB - NH;
       const x = Math.max(0, Math.min(mx, parseFloat(d.el.style.left))), y = Math.max(0, Math.min(my, parseFloat(d.el.style.top)));
       const z = zones.length ? zoneAt(x + NW / 2, y + NH / 2) : null;
-      pending[d.k] = { x, y, z, at: Date.now() }; o.onMove && Promise.resolve(o.onMove(d.k, Math.round(x), Math.round(y), z)).catch(() => { delete pending[d.k]; render(data); });
+      const was = pending[d.k] || (data.moves || {})[d.k] || {}, sz = was.sz || null;
+      pending[d.k] = { x, y, z, sz, at: Date.now() }; o.onMove && Promise.resolve(o.onMove(d.k, Math.round(x), Math.round(y), z, sz)).catch(() => { delete pending[d.k]; render(data); });
     }
     view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
     view.addEventListener('dblclick', e => {
-      const el = e.target.closest('.note'); if (el) { o.onOpen && o.onOpen(el.dataset.k); return; }
+      if (lastPT !== 'mouse' && lastPT !== 'pen') return;   // touch: handled by the double-tap above
+      try { const sel = getSelection(); if (sel && !e.target.closest('textarea, input')) sel.removeAllRanges(); } catch (_) {}   // a double-click selects words; not on a board
+      if (e.target.closest('.nb-rs, .nb-dx')) return;
+      const el = e.target.closest('.note'); if (el) { open(el.dataset.draft ? { draft: el.dataset.draft } : { k: el.dataset.k }); return; }
       if (e.target.closest('button') || !o.onAdd) return;
       const w = toWorld(e.clientX, e.clientY), z = zones.length ? zoneAt(w.x, w.y) : null;
       if (zones.length && !z) return; o.onAdd(z, Math.round(w.x - NW / 2), Math.round(w.y - 30));
@@ -196,7 +237,7 @@
       if (el && o.movable && o.movable() && !themed) { const st = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key];
         if (st) { e.preventDefault(); const x = parseFloat(el.style.left) + st[0], y = parseFloat(el.style.top) + st[1]; el.style.left = x + 'px'; el.style.top = y + 'px';
           const z = zones.length ? zoneAt(x + NW / 2, y + NH / 2) : null; pending[el.dataset.k] = { x, y, z, at: Date.now() }; o.onMove && o.onMove(el.dataset.k, Math.round(x), Math.round(y), z); return; } }
-      if (el && e.key === 'Enter' && o.onOpen) { e.preventDefault(); o.onOpen(el.dataset.k); return; }
+      if (el && e.key === 'Enter') { e.preventDefault(); open(el.dataset.draft ? { draft: el.dataset.draft } : { k: el.dataset.k }); return; }
       if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(1.25, r.width / 2, r.height / 2); }
       else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomAt(0.8, r.width / 2, r.height / 2); }
       else if (e.key === '0') { e.preventDefault(); fit(); }
@@ -205,20 +246,39 @@
     root.querySelector('.nb-zoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; const r = view.getBoundingClientRect();
       if (b.dataset.z === 'fit') fit(); else zoomAt(b.dataset.z === 'in' ? 1.25 : 0.8, r.width / 2, r.height / 2); });
     zl.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b && o.onAdd) o.onAdd(b.dataset.add); });
+    nl.addEventListener('click', e => { const b = e.target.closest('[data-dx]'); if (b) { delete drafts[b.dataset.dx]; render(data); } });
+    // the pad: pull a blank note off and drop it on the board
+    const newDraft = (x, y) => { const z = zones.length ? zoneAt(x + NW / 2, y + NH / 2) : null; if (zones.length && !z) return false;
+      const id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); drafts[id] = { x: Math.max(0, x), y: Math.max(0, y) }; user = true; render(data); return true; };
+    pad.addEventListener('pointerdown', e => {
+      e.preventDefault(); const sx = e.clientX, sy = e.clientY; let ghost = null;
+      const mv = ev => { if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+        if (!ghost) { ghost = document.createElement('div'); ghost.className = 'note c1 nb-ghost'; ghost.style.width = NW * s + 'px'; ghost.style.minHeight = NH * s + 'px'; document.body.appendChild(ghost); }
+        ghost.style.left = ev.clientX - NW * s / 2 + 'px'; ghost.style.top = ev.clientY - NH * s / 3 + 'px'; };
+      const up = ev => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        const r = view.getBoundingClientRect();
+        if (!ghost) { const c = toWorld(r.left + (r.width - inset) / 2, r.top + r.height / 2); newDraft(c.x - NW / 2 + (Math.random() - .5) * 60, c.y - NH / 2 + (Math.random() - .5) * 60); return; }   // a tap: a blank note in the middle
+        ghost.remove(); if (ev.type === 'pointercancel' || ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return;
+        const w = toWorld(ev.clientX, ev.clientY); newDraft(w.x - NW / 2, w.y - NH / 3); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+    pad.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = view.getBoundingClientRect(), c = toWorld(r.left + (r.width - inset) / 2, r.top + r.height / 2); newDraft(c.x - NW / 2, c.y - NH / 2); } });
     const ro = new ResizeObserver(() => { if (!user) fit(); }); ro.observe(view);
     return {
       render, fit, world, view,
       toWorld, scale: () => s, size: () => ({ w: W, h: H }),
       notePos(k) { const p = pos[k]; return p ? { x: p.x, y: p.y, w: NW * p.s, h: NH * p.s } : null; },
-      noteAt(x, y) { let hit = null; for (const [k, p] of Object.entries(pos)) if (x >= p.x && x <= p.x + NW * p.s && y >= p.y && y <= p.y + NH * p.s) hit = k; return hit; },
+      // the note under (x, y); with pad, also a note within that distance of its edge (the nearest wins)
+      noteAt(x, y, pad) { let hit = null, best = Infinity; for (const [k, p] of Object.entries(pos)) { const dx = Math.max(p.x - x, 0, x - (p.x + NW * p.s)), dy = Math.max(p.y - y, 0, y - (p.y + NH * p.s)), d = Math.hypot(dx, dy);
+        if (d <= (pad || 0) && d <= best) { best = d; hit = k; } } return hit; },
       setCapture(fn) { capture = fn; }, onRender(fn) { after.add(fn); return () => after.delete(fn); },
-      setInset(px) { inset = px || 0; if (!user) fit(); },
+      setInset(px) { inset = px || 0; pad.style.right = (inset + 14) + 'px'; if (!user) fit(); },
       settle(key) { delete pending[key]; },
       clearPending() { pending = {}; },
       // keep a moved note where it was dropped until the server's copy shows the same place
       // (a refresh that left before the move was saved would otherwise put it back)
       reconcile(moves) { const now = Date.now(); Object.keys(pending).forEach(k => { const p = pending[k], m = (moves || {})[k];
-        if ((m && Math.abs(m.x - p.x) < 2 && Math.abs(m.y - p.y) < 2) || now - (p.at || 0) > 15000) delete pending[k]; }); },
+        if ((m && Math.abs(m.x - p.x) < 2 && Math.abs(m.y - p.y) < 2 && (!p.sz || Math.abs((m.sz || 0) - p.sz) < .02)) || now - (p.at || 0) > 15000) delete pending[k]; }); },
       destroy() { ro.disconnect(); after.clear(); capture = null; }
     };
   }
