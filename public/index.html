@@ -6,11 +6,11 @@
 <title>Next Pattern Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/chrome.css?v=20261207e">
-<link rel="stylesheet" href="assets/sticky.css?v=20261207e">
-<link rel="stylesheet" href="assets/board.css?v=20261207e">
-<link rel="stylesheet" href="assets/postit.css?v=20261207e">
-<link rel="stylesheet" href="assets/assess.css?v=20261207e">
+<link rel="stylesheet" href="assets/chrome.css?v=20261208a">
+<link rel="stylesheet" href="assets/sticky.css?v=20261208a">
+<link rel="stylesheet" href="assets/board.css?v=20261208a">
+<link rel="stylesheet" href="assets/postit.css?v=20261208a">
+<link rel="stylesheet" href="assets/assess.css?v=20261208a">
 <style>
 /* VOICE: plain-spoken advisor, the same voice as nextpatternintel.com.
    IDEA: the engine's stacked glass layers: S, T, O and F as isometric tiles joined by live connectors; energy flows up the rails and breaks where layers misalign.
@@ -313,7 +313,7 @@ grid-template-areas:"sig sig str str id id ops ops val val" "sig sig tac tac id 
     <div class="panel" style="margin:0" id="cStart"></div></div></div>
     <h2 style="font-size:26px;margin:34px 0 10px">How to read this canvas</h2>
     <div class="cdhow" id="cdHow"></div>
-    <p style="margin:22px 0 0">Want to run it with your team, live, on one wall? <a href="#talk" style="color:var(--navy);font-weight:600">Let’s talk</a>.</p>
+    <div class="panel cdreq" id="cdReq" style="margin-top:28px"></div>
   </div></div>
 </section>
 
@@ -372,7 +372,7 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
   <div class="about-grid">
     <div class="panel"><h2>What it is</h2><p>Next Pattern Intelligence is the toolkit of Next Pattern Intel. The tools we use in our own work with leaders and teams, made simple enough to use on your own: an intake, canvases and live sticky-note walls.</p></div>
     <div class="panel"><h2>By Next Pattern Intel</h2><p>It isn’t a separate company. It is built and run by Next Pattern Intel, by the same people and on the same thinking. When you want help going further, you talk to us directly.</p></div>
-    <div class="panel"><h2>Your information</h2><p>Intake answers are kept for 30 days, then deleted. Names and emails are never sent to AI, and never shown on public walls. Practice canvases stay in your own browser. <a href="#privacy">How we handle your information</a></p></div>
+    <div class="panel"><h2>Your information</h2><p>Use the tools without identifying yourself: your intake stays in your browser unless you choose to share it. We’ll only contact you if you ask us to. <a href="#privacy">How we handle your information</a></p></div>
   </div>
   <h2 style="margin-top:34px">The tools</h2>
   <ul class="about-list"><li><b>Next Pattern <span class="pk">Intake</span>.</b> A starting read of where strategy, tactics and operations line up, whether the effort becomes value, and how ready you are for what’s next. Indicative, until a deeper look confirms it.</li><li><b>Next Pattern <span class="pk">Canvas</span>.</b> Structured walls, to map what’s true in one place.</li><li><b>Next Pattern <span class="pk">Sticky</span>.</b> A live wall for sessions: everyone posts from their phone and the room sees the pattern.</li></ul>
@@ -383,39 +383,42 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--tpale)}
   <h1>How we handle your <span class="pk">information</span></h1>
   <p class="lead">Plainly: what we keep, for how long, who sees it, and how to ask us to delete it.</p>
   <div class="panel"><h2>The intake</h2>
-    <p><b>What we keep.</b> Your answers, the details about your organisation you give us (type, sector, size, city, region and your role; the organisation’s name only if you give it), and your name and email if you give them.</p>
-    <p><b>Your private link.</b> It works for 5 days if you give us your email, or 1 day if you don’t. Anyone with the link can see your results while it works, so share it only with people you choose.</p>
-    <p><b>How long.</b> We keep your answers for 30 days, so we can follow up if you ask us to. Then they are deleted, unless you agreed that we keep an anonymised copy (no names, no email, no city), or we are working together and your intake is part of an open case file.</p>
-    <p><b>Emails.</b> If you give your email, we send you one thank-you email with your link and intake code. We don’t add you to a mailing list.</p></div>
+    <p><b>You don’t need to identify yourself.</b> We ask only broad details (type of organisation, sector, size, region, your role), never your name, email, organisation name or city.</p>
+    <p><b>Your answers stay in your browser</b> unless you choose otherwise. Without your permission, nothing you answer is sent to us; we only count how many people start and finish.</p>
+    <p><b>Research, if you choose it.</b> If you tick “Contribute my answers to research”, your answers and the broad details are sent to us without anything that identifies you, kept for up to two years, then deleted.</p>
+    <p><b>Team intakes.</b> If your organisation is working with us and sent you a team intake link, your answers go to that case file, still without your name.</p></div>
+  <div class="panel"><h2>When you ask to talk</h2>
+    <p>Only if you ask for a conversation do we ask for your name and email (and, if you like, your organisation’s name). You choose whether your intake answers or canvas notes go with it. We use them only to reply and prepare, and we’ll only contact you because you asked.</p>
+    <p>Requests are kept while we are in touch, and deleted six months after they are closed, unless we start working together.</p></div>
   <div class="panel"><h2>Who sees it</h2>
     <p>Only the two hosts at Next Pattern Intel, Valentin and Oksana, in Next Pattern Studio. We don’t sell or share your information.</p>
-    <p><b>AI.</b> When we use AI to help draft a readout, it sees scores, roles and our own notes. It never sees names, email addresses, the organisation’s name or its city.</p></div>
+    <p><b>AI.</b> When we use AI to help prepare or draft, it sees answers, scores and notes. It never sees names, email addresses, organisation names or cities: these are left out before anything reaches it.</p></div>
   <div class="panel"><h2>Sticky walls and canvases</h2>
-    <p>Names are never shown on public walls and are never sent to AI. Notes on public walls are checked by a host before they show. Session walls are kept for 30 days unless the host chooses otherwise. Practice canvases stay in your own browser.</p></div>
-  <div class="panel"><h2>Ask us</h2>
-    <p>To see, correct or delete what we hold about you, write to <a href="mailto:hello@nextpatternintelligence.com">hello@nextpatternintelligence.com</a> with your intake code if you have one (it looks like NPI-I-48217). We’ll reply within two business days.</p></div>
+    <p>Practice canvases stay in your own browser. Names are never shown on public walls and are never sent to AI. Notes on public walls are checked by a host before they show. Session walls are kept for 30 days unless the host chooses otherwise.</p></div>
+  <div class="panel"><h2>Backups and your choices</h2>
+    <p>Our host keeps daily backups for a limited time, so deleted information disappears from backups once they roll over. To see, correct or delete what we hold about you, write to <a href="mailto:hello@nextpatternintelligence.com">hello@nextpatternintelligence.com</a>. We’ll reply within two business days.</p></div>
 </div></div></section>
 <section id="v-talk" class="view" hidden><div class="band"><div class="wrap" id="talkWrap"></div></div></section>
 <section id="v-studio" class="view" hidden><div class="band"><div class="wrap" id="studioWrap"></div></div></section>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/chrome.js?v=20261207e"></script>
-<script src="config.js?v=20261207e"></script>
-<script src="assets/qrcode.js?v=20261207e"></script>
-<script src="assets/templates.js?v=20261207e"></script>
-<script src="assets/sticky.js?v=20261207e"></script>
-<script src="assets/board.js?v=20261207e"></script>
-<script src="assets/marks.js?v=20261207e"></script>
-<script src="assets/store.js?v=20261207e"></script>
-<script src="assets/postit.js?v=20261207e"></script>
-<script src="assets/rubric.js?v=20261207e"></script>
-<script src="assets/assess.js?v=20261207e"></script>
-<script src="assets/cases.js?v=20261207e"></script>
-<script src="assets/print.js?v=20261207e"></script>
-<script src="assets/talk.js?v=20261207e"></script>
-<script src="assets/pdf.js?v=20261207e"></script>
-<script src="assets/editor.js?v=20261207e"></script>
+<script src="assets/chrome.js?v=20261208a"></script>
+<script src="config.js?v=20261208a"></script>
+<script src="assets/qrcode.js?v=20261208a"></script>
+<script src="assets/templates.js?v=20261208a"></script>
+<script src="assets/sticky.js?v=20261208a"></script>
+<script src="assets/board.js?v=20261208a"></script>
+<script src="assets/marks.js?v=20261208a"></script>
+<script src="assets/store.js?v=20261208a"></script>
+<script src="assets/postit.js?v=20261208a"></script>
+<script src="assets/rubric.js?v=20261208a"></script>
+<script src="assets/assess.js?v=20261208a"></script>
+<script src="assets/cases.js?v=20261208a"></script>
+<script src="assets/print.js?v=20261208a"></script>
+<script src="assets/talk.js?v=20261208a"></script>
+<script src="assets/pdf.js?v=20261208a"></script>
+<script src="assets/editor.js?v=20261208a"></script>
 <footer class="sfoot" id="sfoot"><div class="wrap">
   <div class="sfcta" id="sfcta"><h2 id="sfHead">Let’s look at your organisation together.</h2>
     <div class="sfgo"><a class="sfbtn" href="#talk" id="sfBtn">Talk to us</a><p>or write to <a href="mailto:hello@nextpatternintelligence.com">hello@nextpatternintelligence.com</a></p></div></div>
@@ -462,7 +465,11 @@ async function canvasPage(tid){closeCanvasPage();await PostIt.ready;const T=NPIT
  const paint=()=>{const mv={};Object.entries(cdState.mv||{}).forEach(([k,v])=>{if(v&&(v.x>2||v.y>2))mv[k]=v});
   cdB.render({notes:cdState.ns,moves:mv,template:T,step:null,seed:id,overlay:cdState.ns.length?'':'<div class="empty-wall"><div><h2>Nothing on it yet</h2><p>Open the canvas to add your first note, or load an example.</p></div></div>'});
   if(tid==='npc'){notes=cdState.ns.map(n=>({f:(cdState.mv[n.key]&&cdState.mv[n.key].z)||n.zone,c:TYPE_OF[n.colour]||'Qu'}));readout()}};
- cdUn.push(ps.watchNotes(id,ns=>{cdState.ns=ns;paint()}));cdUn.push(ps.watchMoves(id,m=>{cdState.mv=m||{};paint()}));
+ // "Would you like to explore this further?": their practice notes go with the request only if they tick the box
+ const cv={name:T.name,template:tid,notes:[]},zn=k=>((T.zones||[]).find(z=>z.k===k)||{}).n||'';
+ const sync=()=>{cv.notes.length=0;cdState.ns.forEach(n=>cv.notes.push({t:n.text,z:zn((cdState.mv[n.key]&&cdState.mv[n.key].z)||n.zone)}))};
+ NPICases.requestBox($('cdReq'),{source:'canvas',canvas:cv});
+ cdUn.push(ps.watchNotes(id,ns=>{cdState.ns=ns;sync();paint()}));cdUn.push(ps.watchMoves(id,m=>{cdState.mv=m||{};paint()}));
  requestAnimationFrame(()=>cdB&&cdB.fit());
  $('cdEx').hidden=tid!=='npc';
  $('cdEx').onclick=async()=>{for(const n of cdState.ns)await ps.deleteNote(id,n.key);for(const [f,c,t] of CEX)await ps.addNote(id,{text:t,colour:COL_OF[c],zone:f,name:''});NPISticky.toast('Example loaded');setTimeout(()=>cdB&&cdB.fit(),100)};
@@ -495,7 +502,7 @@ async function renderStudio(){const w=$('studioWrap'),PI=window.PostIt;w.innerHT
  if(!api&&!sIn()){w.innerHTML=`<div class="panel slogin">${head}<p class="small" style="margin:0 0 12px">${caps.hostName?'You’re signed in to claude.ai as <b>'+esc(caps.hostName)+'</b>, an editor of this page.':'You can edit this page, so you can host.'} On the live site, hosts sign in here with a username and password.</p><button class="btn solid" id="sGo" type="button" style="width:100%">Enter the Studio</button><p class="small" style="margin:14px 0 0"><a href="#home" style="color:var(--navy)">← Back to the tools</a></p></div>`;
   $('sGo').onclick=()=>{sIn(true);renderStudio()};return}
  w.innerHTML=`<div class="rhead shead" style="margin-bottom:8px"><div><p class="eyebrow2" style="margin:0 0 4px">For Next Pattern Intel hosts</p><h1>Next Pattern <span class="pk">Studio</span></h1><p class="small" style="margin:4px 0 0">${caps.hostName?'Signed in as '+esc(caps.hostName):'Host access'}</p></div><button class="btn quiet" id="out" type="button">Sign out</button></div>
- <div class="stabs" role="tablist"><button role="tab" data-t="intakes" aria-selected="${stab==='intakes'}">Intakes</button><button role="tab" data-t="canvases" aria-selected="${stab==='canvases'}">Canvases</button><button role="tab" data-t="walls" aria-selected="${stab==='walls'}">Sticky walls</button><button role="tab" data-t="cases" class="stcase" aria-selected="${stab==='cases'}">Case files</button></div>${stab==='canvases'?'<div id="stabBody"></div><div class="panel" id="cvEd" style="margin-top:18px"></div>':'<div id="stabBody"></div>'}`;
+ <div class="stabs" role="tablist"><button role="tab" data-t="intakes" aria-selected="${stab==='intakes'}">Intakes</button><button role="tab" data-t="engagements" aria-selected="${stab==='engagements'}">Engagements</button><button role="tab" data-t="canvases" aria-selected="${stab==='canvases'}">Canvases</button><button role="tab" data-t="walls" aria-selected="${stab==='walls'}">Sticky walls</button><button role="tab" data-t="cases" class="stcase" aria-selected="${stab==='cases'}">Case files</button></div>${stab==='canvases'?'<div id="stabBody"></div><div class="panel" id="cvEd" style="margin-top:18px"></div>':'<div id="stabBody"></div>'}`;
  w.querySelectorAll('.stabs button').forEach(b=>b.onclick=()=>{stab=b.dataset.t;NPICases.home();renderStudio()});
  $('out').onclick=async()=>{sIn(false);if(api)await PI.logout();location.hash='home'};
  if(stab==='walls')PI.show($('stabBody'),'host');else if(stab==='canvases'){PI.show($('stabBody'),'host-canvases');NPIEditor.mount($('cvEd'),PI.main)}else{PI.stop();NPICases.studio($('stabBody'),stab)}}

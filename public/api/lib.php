@@ -89,13 +89,13 @@ function clean_intake(array $b): array {
   $block = [];
   foreach ((array)($b['block'] ?? []) as $k => $l) if (in_array($k, ['S', 'T', 'O', 'V'], true) && is_array($l)) $block[$k] = array_values(array_slice(array_filter($l, fn($c) => is_string($c) && isset(CAUSES[$c])), 0, 2));
   return ['ver' => ($b['ver'] ?? '') === 'full' ? 'full' : 'quick', 'ans' => $ans, 'block' => $block ?: new stdClass(),
-    'profile' => ['name' => str($P['name'] ?? '', 120), 'type' => in_array($P['type'] ?? '', ['business', 'public', 'nonprofit'], true) ? $P['type'] : 'business',
-      'sector' => str($P['sector'] ?? '', 60), 'size' => str($P['size'] ?? '', 30), 'city' => str($P['city'] ?? '', 60), 'region' => str($P['region'] ?? '', 80), 'role' => str($P['role'] ?? '', 40)]];
+    'profile' => ['name' => str($P['name'] ?? '', 120), 'type' => in_array($P['type'] ?? '', ['business', 'public', 'nonprofit', 'other', 'na'], true) ? $P['type'] : 'business',
+      'sector' => str($P['sector'] ?? '', 60), 'size' => str($P['size'] ?? '', 30), 'city' => str($P['city'] ?? '', 60), 'region' => str($P['region'] ?? '', 80), 'role' => str($P['role'] ?? '', 40), 'why' => str($P['why'] ?? '', 60)]];
 }
 function intake_out(array $r, bool $host = true): array {
   $o = ['ver' => $r['version'], 'profile' => jdec($r['profile_json'], []), 'ans' => jdec($r['answers_json'], new stdClass()), 'block' => jdec($r['block_json'], new stdClass()), 'createdAt' => iso($r['created_at']), 'code' => $r['code'] ?? ''];
   if ($host) $o += ['id' => (string)$r['id'], 'token' => $r['token'], 'keep' => (bool)$r['keep_copy'], 'anon' => (bool)$r['anonymised'], 'expiresAt' => iso($r['expires_at']), 'linkUntil' => iso($r['link_until'] ?? null),
-    'person' => ['name' => $r['person_name'] ?? '', 'email' => $r['email'] ?? ''], 'team' => !empty($r['team']),
+    'person' => ['name' => $r['person_name'] ?? '', 'email' => $r['email'] ?? ''], 'team' => !empty($r['team']), 'research' => !empty($r['research']),
     'caseId' => $r['case_id'] !== null ? (string)$r['case_id'] : null, 'caseOrg' => $r['case_org'] ?? ''];
   return $o;
 }
@@ -135,10 +135,29 @@ function mail_thanks(string $email, string $name, string $code, string $token, s
 function case_out(array $c): array {
   return ['id' => (string)$c['id'], 'token' => $c['token'], 'owner' => isset($c['owner_id']) && $c['owner_id'] !== null ? (string)$c['owner_id'] : null, 'teamToken' => $c['team_token'] ?? null, 'org' => $c['org'], 'profile' => jdec($c['profile_json'], []), 'status' => $c['status'], 'keep' => (bool)$c['keep_copy'],
     'judgement' => jdec($c['judgement_json'], new stdClass()), 'walls' => jdec($c['walls_json'], []), 'draft' => jdec($c['draft_json']), 'readout' => jdec($c['readout_json']),
-    'publishedAt' => iso($c['published_at']), 'accessUntil' => iso($c['access_until']), 'createdAt' => iso($c['created_at'])];
+    'publishedAt' => iso($c['published_at']), 'accessUntil' => iso($c['access_until']), 'createdAt' => iso($c['created_at']),
+    'work' => jdec($c['work_json'] ?? null, null), 'engagementId' => isset($c['engagement_id']) && $c['engagement_id'] !== null ? (string)$c['engagement_id'] : null];
+}
+// The case file's own work: the first conversation, the diagnosis, recommendations, follow-up. Mirrors cleanWork() in assets/cases.js.
+function clean_work($w): array { $w = is_array($w) ? $w : []; $one = fn($v, $list, $d) => in_array($v, $list, true) ? $v : $d;
+  $hurts = []; foreach (['S', 'T', 'O', 'V'] as $k) $hurts[$k] = str(($w['hurts'][$k] ?? '') ?: '', 600);
+  $causes = []; foreach (array_slice(is_array($w['causes'] ?? null) ? $w['causes'] : [], 0, 12) as $c) { if (!is_array($c) || trim((string)($c['t'] ?? '')) === '') continue;
+    $causes[] = ['t' => str($c['t'], 400), 'l' => $one($c['l'] ?? '', ['S', 'T', 'O', 'V', 'W'], 'W'), 'st' => $one($c['st'] ?? '', ['suspected', 'confirmed'], 'suspected'), 'ev' => str($c['ev'] ?? '', 60)]; }
+  $recs = []; foreach (array_slice(is_array($w['recs'] ?? null) ? $w['recs'] : [], 0, 12) as $r) { if (!is_array($r) || trim((string)($r['what'] ?? '')) === '') continue;
+    $recs[] = ['what' => str($r['what'], 300), 'why' => str($r['why'] ?? '', 400), 'owner' => str($r['owner'] ?? '', 60), 'effort' => $one($r['effort'] ?? '', ['low', 'medium', 'high'], 'medium'), 'impact' => $one($r['impact'] ?? '', ['low', 'medium', 'high'], 'medium'), 'timing' => $one($r['timing'] ?? '', ['now', 'next', 'later'], 'next')]; }
+  $follow = []; foreach (array_slice(is_array($w['follow'] ?? null) ? $w['follow'] : [], 0, 60) as $f) { if (!is_array($f) || trim((string)($f['t'] ?? '')) === '') continue; $follow[] = ['at' => str($f['at'] ?? '', 10), 't' => str($f['t'], 800)]; }
+  return ['first' => mb_substr(trim((string)($w['first'] ?? '')), 0, 3000), 'problem' => str($w['problem'] ?? '', 800), 'hurts' => $hurts, 'causes' => $causes, 'recs' => $recs, 'follow' => $follow];
+}
+// a request to talk, as stored: who to reply to, what they asked, and only what they chose to send with it
+const REQ_KINDS = ['results' => 'Talk through my results', 'work' => 'Explore working with Next Pattern Intel', 'session' => 'Run a session with our team', 'other' => 'Something else'];
+function engagement_out(array $e, bool $full = false): array {
+  $o = ['id' => (string)$e['id'], 'status' => $e['status'], 'kind' => $e['kind'], 'source' => $e['source'], 'name' => $e['name'], 'email' => $e['email'], 'org' => $e['org'],
+    'caseId' => $e['case_id'] !== null ? (string)$e['case_id'] : null, 'createdAt' => iso($e['created_at']), 'updatedAt' => iso($e['updated_at']), 'closedAt' => iso($e['closed_at'])];
+  if ($full) $o += ['message' => $e['message'], 'intake' => jdec($e['intake_json'], null), 'canvas' => jdec($e['canvas_json'], null), 'ai' => jdec($e['ai_json'], null), 'prep' => $e['prep']];
+  return $o;
 }
 function clean_profile($P): array { $P = is_array($P) ? $P : [];
-  return ['type' => in_array($P['type'] ?? '', ['business', 'public', 'nonprofit'], true) ? $P['type'] : 'business', 'sector' => str($P['sector'] ?? '', 60), 'size' => str($P['size'] ?? '', 30), 'city' => str($P['city'] ?? '', 60), 'region' => str($P['region'] ?? '', 80)]; }
+  return ['type' => in_array($P['type'] ?? '', ['business', 'public', 'nonprofit', 'other', 'na'], true) ? $P['type'] : 'business', 'sector' => str($P['sector'] ?? '', 60), 'size' => str($P['size'] ?? '', 30), 'city' => str($P['city'] ?? '', 60), 'region' => str($P['region'] ?? '', 80)]; }
 // A readout (draft or published): text only, in a fixed shape. Mirrors cleanDraft() in assets/cases.js.
 function clean_readout($d, ?array $noteIds = null): ?array {
   if (!is_array($d)) return null;
@@ -157,6 +176,10 @@ function cleanup_intakes(): void {
   $now = utc();
   db()->prepare("UPDATE intakes SET profile_json = JSON_SET(profile_json, '$.name', '', '$.city', ''), person_name = '', email = '', token = NULL, anonymised = 1 WHERE case_id IS NULL AND keep_copy = 1 AND anonymised = 0 AND expires_at < ?")->execute([$now]);
   db()->prepare('DELETE FROM intakes WHERE case_id IS NULL AND keep_copy = 0 AND expires_at < ?')->execute([$now]);
+  // research intakes: kept up to two years, then deleted (the counts remain)
+  db()->prepare('DELETE FROM intakes WHERE case_id IS NULL AND research = 1 AND expires_at < ?')->execute([$now]);
+  // closed engagements: kept six months, then deleted
+  db()->prepare("DELETE FROM engagements WHERE status = 'closed' AND closed_at < ?")->execute([utc(-182 * 86400)]);
   db()->prepare('DELETE FROM rate_events WHERE created_at < ?')->execute([utc(-86400)]);
   db()->prepare('DELETE FROM intake_stats WHERE day < ?')->execute([gmdate('Y-m-d', time() - 60 * 86400)]);
 }

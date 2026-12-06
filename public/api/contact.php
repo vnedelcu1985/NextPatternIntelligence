@@ -1,5 +1,6 @@
 <?php
-// Let's talk: the contact form. POST {name, email, org?, role?, phone?, reason, message, link?, code? (NPI-I-12345), website (must stay empty), t (ms on the page)}
+// Let's talk: the contact form. POST {name, email, org?, role?, phone?, reason, message, intake? (their answers, if they chose), website (must stay empty), t (ms on the page)}
+// Each message also becomes an engagement in Next Pattern Studio (no second email: this file sends its own).
 // Each message is kept in contact_messages and emailed to hello@nextpatternintelligence.com (config 'contact_to').
 // Sending: SMTP when config 'smtp' has a host, user and password (a real mailbox); otherwise PHP mail(), which works on SiteGround.
 require __DIR__ . '/lib.php';
@@ -24,10 +25,14 @@ if (mb_strlen($msg) < 10) $err['message'] = 'Tell us a little more (at least a s
 if ($err) out(['error' => 'Please check the form.', 'fields' => $err], 400);
 db()->prepare('INSERT INTO contact_messages (name, email, org, role, phone, reason, message, intake_link, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
   ->execute([$name, $email, $org, $role, $phone, $reason, $code !== '' ? "Intake code: $code\n\n$msg" : $msg, $link, hash('sha256', $_SERVER['REMOTE_ADDR'] ?? ''), utc()]);
+require_once __DIR__ . '/engagements.php';
+$eng = clean_request(['kind' => 'other', 'source' => 'talk', 'name' => $name, 'email' => $email, 'org' => $org, 'intake' => $b['intake'] ?? null,
+  'message' => "$reason. $msg" . ($role !== '' ? "\nRole: $role" : '') . ($phone !== '' ? "\nPhone: $phone" : '')]);
+create_engagement($eng, false);
 $to = $CFG['contact_to'] ?? 'hello@nextpatternintelligence.com';
 $text = "New message from the Next Pattern Intelligence site\n\n"
   . "Name: $name\nEmail: $email\n" . ($org !== '' ? "Organisation: $org\n" : '') . ($role !== '' ? "Role: $role\n" : '') . ($phone !== '' ? "Phone: $phone\n" : '')
-  . "What brings them here: $reason\n" . ($code !== '' ? "Intake code: $code (search for it in Next Pattern Studio → Intakes)\n" : '') . ($link !== '' ? "Their intake (private link): $link\n" : '') . "\n$msg\n";
+  . "What brings them here: $reason\n" . (!empty($eng['intake']) ? "Their intake answers came with it: see Next Pattern Studio → Engagements.\n" : '') . ($code !== '' ? "Intake code: $code (search for it in Next Pattern Studio → Intakes)\n" : '') . ($link !== '' ? "Their intake (private link): $link\n" : '') . "\n$msg\n";
 $subject = 'Let’s talk: ' . $reason . ' (' . $name . ')';
 $sent = false;
 try {

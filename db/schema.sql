@@ -91,10 +91,12 @@ CREATE TABLE IF NOT EXISTS case_files (
   walls_json     JSON         NULL,                             -- linked Post-it walls and canvases (ids)
   draft_json     JSON         NULL,                             -- the readout being written
   readout_json   JSON         NULL,                             -- the readout the client sees
+  work_json      JSON         NULL,                             -- first conversation, diagnosis, recommendations, follow-up
   published_at   DATETIME     NULL,
   access_until   DATETIME     NULL,                             -- the client link works until then (UTC)
   created_by     INT UNSIGNED NULL,
   owner_id       INT UNSIGNED NULL,                             -- the host who leads it (a label: both hosts see everything)
+  engagement_id  INT UNSIGNED NULL,                             -- the request it came from, if any
   created_at     DATETIME     NOT NULL,                         -- UTC
   updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_case_user FOREIGN KEY (created_by) REFERENCES studio_users(id) ON DELETE SET NULL
@@ -107,6 +109,7 @@ CREATE TABLE IF NOT EXISTS intakes (
   code          VARCHAR(12)  NULL UNIQUE,                       -- NPI-I-12345: a reference to quote, never a key
   case_id       INT UNSIGNED NULL,
   team          TINYINT(1)   NOT NULL DEFAULT 0,                -- came in through a case file's team intake link
+  research      TINYINT(1)   NOT NULL DEFAULT 0,                -- contributed to research: no identifiers, kept up to two years
   version       ENUM('quick','full') NOT NULL,
   profile_json  JSON         NOT NULL,                          -- name, type, sector, size, city, region, role
   answers_json  JSON         NOT NULL,
@@ -207,4 +210,25 @@ CREATE TABLE IF NOT EXISTS intake_stats (
   x    TINYINT     NOT NULL DEFAULT 0,                     -- the section reached
   n    INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (day, ev, ver, x)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Added 8 December 2026 (see migrate-2026-12-08.sql)
+CREATE TABLE IF NOT EXISTS engagements (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  status      VARCHAR(12)  NOT NULL DEFAULT 'new',          -- new, conversation, converted, closed
+  kind        VARCHAR(12)  NOT NULL,                        -- results, work, session, other
+  source      VARCHAR(8)   NOT NULL,                        -- intake, canvas, talk
+  name        VARCHAR(80)  NOT NULL,
+  email       VARCHAR(160) NOT NULL,
+  org         VARCHAR(120) NOT NULL DEFAULT '',
+  message     TEXT         NULL,
+  intake_json JSON         NULL,                            -- only if they chose to include their answers
+  canvas_json JSON         NULL,                            -- only if they chose to include their canvas notes
+  ai_json     JSON         NULL,                            -- summary and questions for the first conversation
+  prep        TEXT         NULL,                            -- the hosts' notes
+  case_id     INT UNSIGNED NULL,
+  created_at  DATETIME     NOT NULL,
+  updated_at  DATETIME     NOT NULL,
+  closed_at   DATETIME     NULL,                            -- closed engagements are deleted six months later
+  KEY ix_eng_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
