@@ -122,15 +122,15 @@ function send_mail(array $to, string $subject, string $text, string $replyTo = '
 function site_url(): string { global $CFG; if (!empty($CFG['site_url'])) return rtrim($CFG['site_url'], '/') . '/';
   $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'; $dir = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php'))), '/');
   return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'nextpatternintelligence.com') . $dir . '/'; }
-// the thank-you email to the person who took the intake
+// the thank-you email to the person who took the Signal Check
 function mail_thanks(string $email, string $name, string $code, string $token, string $until): bool {
   $first = trim(explode(' ', trim($name))[0] ?? '');
-  $text = ($first !== '' ? "Hello $first,\n\n" : "Hello,\n\n") . "Thank you for taking the Next Pattern Intake.\n\n"
+  $text = ($first !== '' ? "Hello $first,\n\n" : "Hello,\n\n") . "Thank you for taking the Next Pattern Signal Check.\n\n"
     . "Your results: " . site_url() . "#r-$token\nThis link works until " . gmdate('j F Y', strtotime($until . ' UTC')) . ". Anyone with the link can see your results, so share it only with people you choose.\n\n"
-    . "Your intake code: $code\nQuote it if you get in touch.\n\n"
-    . "A reminder: this is an intake, not an assessment. It gives a first, indicative read of where to look first. If you’d like someone to help you understand it, reply to this email or visit " . site_url() . "#talk\n\n"
+    . "Your Signal Check code: $code\nQuote it if you get in touch.\n\n"
+    . "A reminder: this is a Signal Check, not an assessment. It gives a first, indicative read of where to look first. If you’d like someone to help you understand it, reply to this email or visit " . site_url() . "#talk\n\n"
     . "We keep your answers for 30 days, then delete them. How we handle your information: " . site_url() . "#privacy\n\n— Valentin and Oksana, Next Pattern Intel\n";
-  return send_mail([$email], "Your Next Pattern Intake results ($code)", $text);
+  return send_mail([$email], "Your Next Pattern Signal Check results ($code)", $text);
 }
 function case_out(array $c): array {
   return ['id' => (string)$c['id'], 'token' => $c['token'], 'owner' => isset($c['owner_id']) && $c['owner_id'] !== null ? (string)$c['owner_id'] : null, 'teamToken' => $c['team_token'] ?? null, 'org' => $c['org'], 'profile' => jdec($c['profile_json'], []), 'status' => $c['status'], 'keep' => (bool)$c['keep_copy'],

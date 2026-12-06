@@ -1,7 +1,7 @@
 <?php
 // Intakes. A finished intake stays in the person's browser. It is sent here only when:
 //   - they chose to contribute it to research (kept up to two years, without anything that identifies them), or
-//   - they came through a case file's team intake link (#team-<token>): it goes straight into that case file.
+//   - they came through a case file's team Signal Check link (#team-<token>): it goes straight into that case file.
 // Never with a name, an email, an organisation name or a city. No email is sent: hosts hear only about requests to talk (engagements.php).
 // POST (anyone) {ver, profile, ans, block, research, team, website, t} -> {saved, research, team}
 // GET (hosts) list · PATCH ?id= {caseId} (hosts) · DELETE ?id= (hosts)
@@ -10,7 +10,7 @@ require __DIR__ . '/lib.php';
 $m = $_SERVER['REQUEST_METHOD'];
 if ($m === 'POST') {
   $b = body();
-  // quiet checks for robots: a hidden field people never fill, and an intake finished faster than a person could read it
+  // quiet checks for robots: a hidden field people never fill, and a Signal Check finished faster than a person could read it
   if (trim((string)($b['website'] ?? '')) !== '' || (int)($b['t'] ?? 0) < 15000) out(['saved' => true, 'research' => false, 'team' => false]);
   if (!rate_ok('intake', 12, 60)) fail('Too many intakes from this connection. Try again later.', 429);
   $x = clean_intake($b);

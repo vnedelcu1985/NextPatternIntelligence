@@ -1,5 +1,5 @@
-/* Next Pattern Intelligence · the intake.
-   An intake, not an assessment: one person's answers give an indicative read of where to look first.
+/* Next Pattern Intelligence · the Signal Check.
+   A Signal Check, not an assessment: one person's answers give an indicative read of where to look first.
    Three layers (Strategic, Tactical, Operational) read through the same four lenses (Clarity, Delivery, Capacity, Connection),
    then Value (delivered to clients, realised by the organisation), Readiness, and what gets in the way.
    Quick version: 15 questions. Full version: 33.
@@ -39,7 +39,7 @@
       X: 'Problems seen on the front line reach someone who can fix them.' } }
   ];
   const ROOM = 'Breathing room';   // the name for 100 minus organisational load; change it here
-  const TOOL = 'Intake';           // what the tool is called on screen
+  const TOOL = 'Signal Check';           // what the tool is called on screen
   // signal words for a score out of 100 (shown instead of a bare number)
   // the level names and thresholds (35 / 60 / 80, from the NPI engine) live in rubric.js
   const LEVEL = v => v == null ? '–' : window.NPIRubric.LEVELS[window.NPIRubric.level(v)];
@@ -110,10 +110,10 @@
   const REGIONS = ['Ontario', 'Quebec', 'British Columbia', 'Prairies (Alberta, Saskatchewan, Manitoba)', 'Atlantic Canada', 'Northern Canada', 'United States', 'Europe', 'Elsewhere', 'Prefer not to say'];
   const WHY = ['Growth', 'Cost pressure', 'Change underway', 'People and capacity', 'Unclear direction', 'Service or quality issues', 'Just exploring', 'Prefer not to say'];
   let st = store(KEY) || fresh();
-  // an intake someone started and left: they choose to continue or start over
+  // a Signal Check someone started and left: they choose to continue or start over
   const inProgress = () => (st.step || 0) > 0 || Object.keys(st.ans || {}).length > 0;
   let resumed = false;
-  // back to an intake from its results ("Adjust answers", "Take the full intake")
+  // back to a Signal Check from its results ("Adjust answers", "Take the full Signal Check")
   const restore = (r, ver) => { st = { ...fresh(), ver: ver || r.ver, profile: { ...(r.profile || {}) }, ans: { ...(r.ans || {}) }, block: JSON.parse(JSON.stringify(r.block || {})), research: !!(r.saved && r.saved.research), step: ver ? 0 : 1 }; resumed = true; save(); stat('start'); };
   const startOver = el => { const team = st.team; st = fresh(); if (team) st.team = team; resumed = true; save(); form(el); window.scrollTo({ top: 0 }); };
   const save = () => store(KEY, st);
@@ -294,7 +294,7 @@
     if (k === 'V') return [...VD.filter(v => full || v.quick).map(v => v.id), ...VR.filter(v => full || v.quick).map(v => v.id)];
     if (k === 'E') return full ? EM.map(e => e.id) : [];
     return []; };
-  const BLURB = 'This is an intake, not an assessment. It gives a first, indicative read of where the gaps may be, based on the way Next Pattern Intel looks at organisations. The full, detailed assessment is something we do with you.';
+  const BLURB = 'This is a Signal Check, not an assessment: a quick read of your organisation’s health and performance. It gives a first, indicative view of where the gaps may be, based on the way Next Pattern Intel looks at organisations. The full, detailed assessment is something we do with you.';
   const VBLURB = { quick: 'The whole picture at a glance: where to look first.', full: 'Refines the details for more clarity: decision rights, value, readiness and what gets in the way.' };
 
   function form(el) {
@@ -302,7 +302,7 @@
     if (!resumed && inProgress()) {
       const S0 = secs(), done0 = Object.keys(st.ans || {}).length;
       el.innerHTML = `<div class="assess wiz"><p class="eyebrow2">A starting read · where to look first</p><h1>Next Pattern <span class="pk">${TOOL}</span></h1>
-        <div class="panel aresume"><h2>You have an intake in progress</h2><p style="margin:0 0 16px">${st.ver === 'full' ? 'Full' : 'Quick'} intake · ${done0} ${done0 === 1 ? 'answer' : 'answers'} so far · you were on <b>${esc(S0[Math.min(st.step || 0, S0.length - 1)][1])}</b>. Your answers are kept in this browser only.</p>
+        <div class="panel aresume"><h2>You have a Signal Check in progress</h2><p style="margin:0 0 16px">${st.ver === 'full' ? 'Full' : 'Quick'} Signal Check · ${done0} ${done0 === 1 ? 'answer' : 'answers'} so far · you were on <b>${esc(S0[Math.min(st.step || 0, S0.length - 1)][1])}</b>. Your answers are kept in this browser only.</p>
         <div class="rbtns"><button class="btn solid" type="button" id="aCont">Continue where I left off</button><button class="btn" type="button" id="aNew">Start over</button></div></div></div>`;
       $('aCont').onclick = () => { resumed = true; form(el); }; $('aNew').onclick = () => startOver(el); return;
     }
@@ -311,7 +311,7 @@
     let body = '';
     if (k === 'start') body = `
       <p class="lead" style="margin-top:0">${BLURB}</p>
-      ${st.team ? `<p class="anote" style="margin:0 0 16px">You were invited to a team intake. Your answers go to Next Pattern Intel alongside your colleagues’, so we can see where you agree and where you differ.</p>` : ''}
+      ${st.team ? `<p class="anote" style="margin:0 0 16px">You were invited to a team Signal Check. Your answers go to Next Pattern Intel alongside your colleagues’, so we can see where you agree and where you differ.</p>` : ''}
       <div class="aver" role="radiogroup" aria-label="Version">
         <button type="button" role="radio" data-ver="quick" aria-checked="${!full}"><b>Quick</b><span>${VBLURB.quick}</span><small>About 5 minutes · 15 questions</small></button>
         <button type="button" role="radio" data-ver="full" aria-checked="${full}"><b>Full</b><span>${VBLURB.full}</span><small>About 10 minutes · 33 questions</small></button></div>
@@ -416,14 +416,14 @@
       <p class="kmean">${esc(e.m)}</p>${extra || ''}
       <details class="kmore"><summary>More</summary><p class="small" style="margin:6px 0 4px">Likely between ${lo} and ${hi}.</p><b>What you might be seeing</b><ul>${e.s.map(x => `<li>${esc(x)}</li>`).join('')}</ul><b>A question to test it</b><p class="kq">${esc(e.q)}</p></details></div>`; };
   // the honest line on every results page
-  const HONEST = (r, n) => `<div class="ahonest"><b>This is an intake, not an assessment.</b> It reflects ${n > 1 ? n + ' people’s' : 'one person’s'} answers, so every result is indicative: it shows where to look first, not a verdict. Conversations across the three layers, your own data and a session with your team are what make the picture reliable.</div>`;
+  const HONEST = (r, n) => `<div class="ahonest"><b>This is a Signal Check, not an assessment.</b> It reflects ${n > 1 ? n + ' people’s' : 'one person’s'} answers, so every result is indicative: it shows where to look first, not a verdict. Conversations across the three layers, your own data and a session with your team are what make the picture reliable.</div>`;
 
   function results(el, r, opts = {}) {
     r = r || store(RKEY);
-    if (!r) { el.innerHTML = `<div class="empty"><h1 style="font-size:34px">No results yet</h1><p>Take the intake to see where to look first.</p><a class="btn solid" href="#assess">Start the intake</a></div>`; return; }
+    if (!r) { el.innerHTML = `<div class="empty"><h1 style="font-size:34px">No results yet</h1><p>Take the Signal Check to see where to look first.</p><a class="btn solid" href="#assess">Start the Signal Check</a></div>`; return; }
     if (r.room == null) r.room = 100 - r.load;
     const Z = r.zone ? ZONES[r.zone] : null, P = r.profile || {}, full = r.ver === 'full', pub = P.type && P.type !== 'business', own = !opts.client && !opts.host;
-    const meta = [P.sector, P.city && P.region ? P.city + ', ' + P.region : (P.city || P.region), P.role ? 'answered by ' + P.role.toLowerCase() : '', (full ? 'full' : 'quick') + ' intake', r.date].filter(Boolean).map(esc).join(' · ');
+    const meta = [P.sector, P.city && P.region ? P.city + ', ' + P.region : (P.city || P.region), P.role ? 'answered by ' + P.role.toLowerCase() : '', (full ? 'full' : 'quick') + ' Signal Check', r.date].filter(Boolean).map(esc).join(' · ');
     const gapLine = r.gap && r.gap.g >= 1.5 ? `The biggest gap between layers is on <b>${lensName(r.gap.lens)}</b>: ${LNAME(r.gap.hi)} scores about ${Math.round(r.gap.g * 25)} points higher than ${LNAME(r.gap.lo)}.` : 'The three layers are broadly in step with each other.';
     const cell = v => { const n = A100(v); if (n == null) return `<td class="na">?</td>`; const b = BAND(n / 10); return `<td style="background:${b.top[0]};color:${b.tx}">${n}</td>`; };
     const cause = r.topCause ? CAUSES.find(c => c[0] === r.topCause)[1] : null;
@@ -462,15 +462,15 @@
         <div class="rgrid"><div><h3>Questions for your team</h3><ul class="rqs">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>
         ${full ? `<div><h3>Readiness</h3><p class="small" style="margin-top:-4px">How ready you are for what’s coming.</p>
           ${r.stage != null ? `<div class="stages">${STAGES.map((s, j) => `<div class="${j <= r.stage ? 'on' : ''}"><i></i><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>${r.load >= 60 ? `<p class="anote">Readiness is held back here: with this little ${ROOM.toLowerCase()}, there’s no room to act early on what you see.</p>` : ''}` : '<p class="small">Not answered.</p>'}</div>`
-          : own ? `<div><h3>Go further</h3><p style="margin:0 0 12px">The full intake adds decision rights, value detail, readiness, and what gets in the way in each layer. It narrows the range, but it is still one person’s view.</p><button class="btn" data-full type="button">Take the full intake</button></div>` : ''}</div>`]
+          : own ? `<div><h3>Go further</h3><p style="margin:0 0 12px">The full Signal Check adds decision rights, value detail, readiness, and what gets in the way in each layer. It narrows the range, but it is still one person’s view.</p><button class="btn" data-full type="button">Take the full Signal Check</button></div>` : ''}</div>`]
     ];
     if (own) parts.push(['Next step', `<div class="rgrid"><div class="rtalk rreq"></div><div><h3>Continue on your own</h3>
         <p style="margin:0 0 12px">Take it to your team: the <a href="#canvas-npc">Next Pattern Canvas</a> helps you work through where it hurts, what sits underneath and what to do first. If you’d like us involved, you can ask from there too.</p>
         <a class="btn" href="#canvas-npc">Go to the canvas</a>
-        <p class="small" style="margin:16px 0 0">${r.saved && r.saved.research ? 'Thank you: your answers were contributed to research, without anything that identifies you.' : r.saved && r.saved.team ? 'Your answers went to the team intake you were invited to, without your name.' : 'Your answers stay in this browser. Nothing was sent to us.'}${r.saveError ? ' ' + esc(r.saveError) : ''}</p>
-        <div class="rbtns" style="margin-top:14px"><button class="btn quiet" type="button" data-adjust>Adjust answers</button>${!full ? '<button class="btn quiet" data-full type="button">Take the full intake</button>' : ''}</div></div></div>`]);
+        <p class="small" style="margin:16px 0 0">${r.saved && r.saved.research ? 'Thank you: your answers were contributed to research, without anything that identifies you.' : r.saved && r.saved.team ? 'Your answers went to the team Signal Check you were invited to, without your name.' : 'Your answers stay in this browser. Nothing was sent to us.'}${r.saveError ? ' ' + esc(r.saveError) : ''}</p>
+        <div class="rbtns" style="margin-top:14px"><button class="btn quiet" type="button" data-adjust>Adjust answers</button>${!full ? '<button class="btn quiet" data-full type="button">Take the full Signal Check</button>' : ''}</div></div></div>`]);
     el.innerHTML = `<div class="ares">
-      <div class="rhead"><div><p class="small" style="margin:0 0 8px">${esc(r.name)}${meta ? ' · ' + meta : ''}</p><h1>${opts.host || opts.client ? 'The intake' : 'Where to look first'}</h1></div>
+      <div class="rhead"><div><p class="small" style="margin:0 0 8px">${esc(r.name)}${meta ? ' · ' + meta : ''}</p><h1>${opts.host || opts.client ? 'The Signal Check' : 'Where to look first'}</h1></div>
         </div>
       <nav class="rnav" aria-label="Parts">${parts.map(([t], j) => `<button type="button" data-part="${j}" aria-label="Part ${j + 1}: ${esc(t)}" ${j === 0 ? 'aria-current="true"' : ''}></button>`).join('')}<span class="rnav-t"></span></nav>
       <div class="rparts">${parts.map(([t, h], j) => `<section class="rpart panel${j === 0 ? ' on' : ''}" data-p="${j}"><h2 class="rph"><span>${j + 1}</span>${esc(t)}</h2>${h}</section>`).join('')}</div>
@@ -507,7 +507,7 @@
   SAMPLES.forEach((x, i) => x.date = ['2026-11-28', '2026-11-19', '2026-11-07'][i]);
   const HERO = mk('Sample', { type: 'business' }, [[5, 5, 4, 4], [3, 4, 3, 3], [3, 3, 2, 3]], { vd1: 4, vd2: 5, vd3: 4, vd4: 4, vr2: 'held', vr3: 'same', vr4: 3, vr5: 3, vr6: 4, vr7: 3 }, {}, 'full');
 
-  // a level (1 Costs building up to 4 Flowing) from a score out of 100, used to compare the intake with the host's own read
+  // a level (1 Costs building up to 4 Flowing) from a score out of 100, used to compare the Signal Check with the host's own read
   const levelOf = v => v == null ? null : window.NPIRubric.level(v);
   window.NPIAssess = { last: () => store(RKEY), keepLast: r => store(RKEY, r), setTeam(t) { if (inProgress() && !st.team) st = fresh(); st.team = t; st.step = 0; resumed = true; save(); }, form, results, swipe, hero: el => stack(el, HERO, { ring: true, top: 'none', pct: true }), stack, compute, margin, range, LEVEL, levelOf, P100,
     LAYERS, LENS, CAUSES, ZONES, ROOM, TOOL, SAMPLES, EXAMPLE, mk, BLURB, get state() { return st; } };

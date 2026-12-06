@@ -3,7 +3,7 @@
 // GET list · GET ?hosts=1 {hosts, me} · GET ?id= {case, notes, intakes} · POST {org, profile, intakeId?} · DELETE ?id=
 // PATCH ?id= {org?, profile?, judgement?, walls?, draft?, keep?, owner?}  or  {action: publish|unpublish|extend|end|anonymise|delete|team|teamoff}
 // Owner: who leads the case. Both hosts keep the same access to every case file; ownership is a label, not a lock.
-// Team intake link (#team-<token>): every intake made with it lands in this case file.
+// Team intake link (#team-<token>): every Signal Check made with it lands in this case file.
 require __DIR__ . '/lib.php';
 require_host();
 $m = $_SERVER['REQUEST_METHOD']; $id = (int)($_GET['id'] ?? 0);
@@ -45,7 +45,7 @@ if ($a) {
     db()->prepare('UPDATE case_files SET readout_json = draft_json, published_at = ?, access_until = ? WHERE id = ?')->execute([utc(), $until, $id]);
   } elseif ($a === 'unpublish') db()->prepare('UPDATE case_files SET readout_json = NULL, published_at = NULL WHERE id = ?')->execute([$id]);
   elseif ($a === 'extend') db()->prepare('UPDATE case_files SET access_until = ? WHERE id = ?')->execute([gmdate('Y-m-d H:i:s', max(time(), $c['access_until'] ? strtotime($c['access_until'] . ' UTC') : 0) + DAYS30), $id]);
-  elseif ($a === 'end') { // ends every link for this case, including the links people got when they saved their intake
+  elseif ($a === 'end') { // ends every link for this case, including the links people got when they saved their Signal Check
     db()->prepare('UPDATE case_files SET access_until = ? WHERE id = ?')->execute([utc(-1), $id]);
     db()->prepare('UPDATE intakes SET expires_at = LEAST(expires_at, ?) WHERE case_id = ?')->execute([utc(-1), $id]); }
   elseif ($a === 'anonymise') {
